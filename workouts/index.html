@@ -615,6 +615,11 @@
       }).eq('id', session.id);
       if (upd.error) throw upd.error;
       clearDraft();
+      // Drew, 2026-11-30: "if I've submitted my workout, I'm done with that part." A rest or hold
+      // timer left running (or finished and still sitting on screen) is cleared the moment the
+      // session saves — stopRest() kills the interval, wipes the persisted timer out of
+      // localStorage so restoreTimer() cannot bring it back, and hides the bar.
+      stopRest();
 
       var durMsg = '';
       if (startedAt) { var mins = Math.round((new Date(endISO) - new Date(startedAt)) / 60000); if (mins > 0 && mins < 600) durMsg = '<br><br>⏱ ' + fmtDur(mins) + ' in the gym'; }
