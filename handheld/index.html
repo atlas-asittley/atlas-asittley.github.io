@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#16181c">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>Handheld</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; overflow: hidden; background: #16181c; color: #c9ccd3;
+    font: 14px/1.3 system-ui, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none;
+  }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+
+  #screen {
+    flex: none; display: flex; justify-content: center; align-items: center;
+    padding: max(10px, env(safe-area-inset-top)) 10px 8px;
+    background: #0d0e10;
+  }
+  canvas {
+    width: min(100%, calc((100dvh * 0.5) * 160 / 144));
+    aspect-ratio: 160 / 144; image-rendering: pixelated; image-rendering: crisp-edges;
+    background: #000; border-radius: 4px;
+  }
+
+  #strip {
+    flex: none; height: 52px; display: flex; justify-content: center; align-items: center; gap: 18px;
+    border-bottom: 1px solid #23262c;
+  }
+  .pill {
+    width: 84px; height: 34px; border-radius: 17px; background: #2a2d34; color: #9aa0ab;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: .08em;
+  }
+  .pill.on { background: #4a505c; color: #fff; }
+  #info { position: absolute; right: 12px; color: #555b66; text-decoration: none; font-size: 18px; padding: 8px; }
+
+  #controls { flex: 1; display: flex; min-height: 0; }
+  #padzone { flex: 1; position: relative; overflow: hidden; border-right: 1px solid #23262c; }
+  #abzone { flex: 1; display: flex; flex-direction: column; }
+  #azone, #bzone {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 44px; font-weight: 700; color: #3b3f48; transition: background .05s;
+  }
+  #azone { border-bottom: 1px solid #23262c; }
+  #azone.on { background: #3a2530; color: #e06a8e; }
+  #bzone.on { background: #252f3a; color: #6aa6e0; }
+
+  #pad { position: absolute; inset: 0; pointer-events: none; }
+  .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+          color: #3b3f48; font-size: 13px; text-align: center; padding: 20px; }
+  #pad.active .hint { display: none; }
+  #ring, #knob { position: absolute; left: 0; top: 0; border-radius: 50%; display: none; }
+  #pad.active #ring, #pad.active #knob { display: block; }
+  #ring { width: 128px; height: 128px; margin: -64px 0 0 -64px; border: 2px solid #3b3f48; }
+  #knob { width: 54px; height: 54px; margin: -27px 0 0 -27px; background: #5b6170; opacity: .85; }
+  .ar { position: absolute; width: 0; height: 0; border: 9px solid transparent; }
+  #ar-up    { left: 55px; top: 6px;    border-bottom-color: #3b3f48; }
+  #ar-down  { left: 55px; bottom: 6px; border-top-color: #3b3f48; }
+  #ar-left  { top: 55px; left: 6px;    border-right-color: #3b3f48; }
+  #ar-right { top: 55px; right: 6px;   border-left-color: #3b3f48; }
+  #ar-up.on { border-bottom-color: #e0c36a; } #ar-down.on { border-top-color: #e0c36a; }
+  #ar-left.on { border-right-color: #e0c36a; } #ar-right.on { border-left-color: #e0c36a; }
+
+  #start-overlay {
+    position: fixed; inset: 0; background: rgba(13,14,16,.92); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; z-index: 10; text-align: center; padding: 30px;
+  }
+  #start-overlay h1 { font-size: 28px; color: #e6e8ec; }
+  #start-overlay p { color: #8a909b; max-width: 320px; }
+  #err { color: #e06a6a; }
+</style>
+</head>
+<body>
+  <div id="screen"><canvas id="lcd" width="160" height="144"></canvas></div>
+
+  <div id="strip">
+    <div class="pill" data-zone="select">SELECT</div>
+    <div class="pill" data-zone="start">START</div>
+    <a id="info" href="credits.html" aria-label="Credits">&#9432;</a>
+  </div>
+
+  <div id="controls">
+    <div id="padzone" data-zone="pad">
+      <div id="pad">
+        <div class="hint">Put your thumb down anywhere here, then slide</div>
+        <div id="ring">
+          <div class="ar" id="ar-up"></div><div class="ar" id="ar-down"></div>
+          <div class="ar" id="ar-left"></div><div class="ar" id="ar-right"></div>
+        </div>
+        <div id="knob"></div>
+      </div>
+    </div>
+    <div id="abzone" data-zone="ab">
+      <div id="azone">A</div>
+      <div id="bzone">B</div>
+    </div>
+  </div>
+
+  <div id="start-overlay">
+    <h1>Handheld</h1>
+    <p>Tap anywhere to start.</p>
+    <p id="err"></p>
+  </div>
+
+  <script src="binjgb.js"></script>
+  <script src="emu.js"></script>
+  <script src="controls.js"></script>
+  <script>
+    "use strict";
+    const pick = new URLSearchParams(location.search).get('rom') || '';
+    const ROM = 'roms/' + (/^[\w.-]+\.gbc?$/.test(pick) ? pick : 'ucity.gbc');
+    const overlay = document.getElementById('start-overlay');
+    let booted = false;
+    overlay.addEventListener('pointerdown', async (e) => {
+      e.preventDefault();
+      if (booted) return;
+      booted = true;
+      Emu.unlockAudio();
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen &&
+            !matchMedia('(display-mode: fullscreen)').matches) {
+          await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        }
+        await screen.orientation.lock('portrait');
+      } catch (err) { /* fine: not every browser allows it */ }
+      try {
+        await Emu.boot(ROM, document.getElementById('lcd'));
+        overlay.remove();
+      } catch (err) {
+        booted = false;
+        document.getElementById('err').textContent = 'Could not start: ' + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
