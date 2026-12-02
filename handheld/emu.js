@@ -132,12 +132,15 @@
   };
 
   window.Emu = {
-    async boot(romUrl, canvas) {
+    // src: a URL string, or { name, data: ArrayBuffer } for a file from the phone
+    async boot(src, canvas) {
+      const isUrl = typeof src === 'string';
       const [m, rom] = await Promise.all([
         Binjgb(),
-        fetch(romUrl).then(r => { if (!r.ok) throw new Error('ROM ' + r.status); return r.arrayBuffer(); }),
+        isUrl ? fetch(src).then(r => { if (!r.ok) throw new Error('ROM ' + r.status); return r.arrayBuffer(); })
+              : Promise.resolve(src.data),
       ]);
-      emu = new Emulator(m, rom, 'handheld-save:' + romUrl, canvas);
+      emu = new Emulator(m, rom, 'handheld-save:' + (isUrl ? src : 'mine:' + src.name), canvas);
       emu.start();
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) { emu.stop(); audioCtx.suspend(); }

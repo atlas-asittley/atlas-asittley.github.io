@@ -68,7 +68,7 @@
 
   #start-overlay {
     position: fixed; inset: 0; background: rgba(13,14,16,.92); display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 8px; z-index: 10; overflow-y: auto; text-align: center; padding: 30px;
+    align-items: center; justify-content: safe center; gap: 8px; z-index: 10; overflow-y: auto; touch-action: pan-y; text-align: center; padding: 30px;
   }
   #start-overlay h1 { font-size: 28px; color: #e6e8ec; }
   #start-overlay p { color: #8a909b; max-width: 320px; }
@@ -77,6 +77,11 @@
   .game b { display: block; font-size: 18px; color: #e6e8ec; }
   .game span { color: #8a909b; font-size: 13px; }
   .game.loading { background: #3a3f4a; }
+  .game.add { background: none; border: 1px dashed #3b3f48; }
+  #mine { display: contents; }
+  .game.mine { position: relative; background: #24303a; }
+  .game .del { position: absolute; right: 0; top: 0; bottom: 0; width: 52px; display: flex; align-items: center;
+               justify-content: center; color: #6b7280; font-size: 20px; }
   #start-overlay a { color: #6b7280; font-size: 13px; margin-top: 8px; }
 </style>
 </head>
@@ -115,6 +120,9 @@
     <div class="game" data-rom="big2small.gb"><b>Big2Small</b><span>Slow puzzle, one square at a time.</span></div>
     <div class="game" data-rom="tobu.gb"><b>Tobu Tobu Girl</b><span>Fast arcade platformer: climb as high as you can.</span></div>
     <div class="game" data-rom="ucity.gbc"><b>&micro;City</b><span>Slow city builder: move a cursor around.</span></div>
+    <div id="mine"></div>
+    <div class="game add" id="addgame"><b>+ Open a game file on this phone</b><span>A .gb or .gbc file. It stays on this phone only.</span></div>
+    <input type="file" id="picker" hidden>
     <a href="credits.html">Credits &amp; licences</a>
     <p id="err"></p>
   </div>
@@ -125,14 +133,66 @@
   <script>
     "use strict";
     const overlay = document.getElementById('start-overlay');
+    const errEl = document.getElementById('err');
     let booted = false;
+
+    // ---- games saved on this phone (IndexedDB: name -> ArrayBuffer) ----
+    const db = new Promise((ok, bad) => {
+      const r = indexedDB.open('handheld', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('roms');
+      r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error);
+    });
+    async function store(mode, fn) {
+      const d = await db;
+      return new Promise((ok, bad) => {
+        const t = d.transaction('roms', mode); const req = fn(t.objectStore('roms'));
+        t.oncomplete = () => ok(req && req.result); t.onerror = () => bad(t.error);
+      });
+    }
+    const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    async function listMine() {
+      const names = (await store('readonly', (s) => s.getAllKeys())) || [];
+      document.getElementById('mine').innerHTML = names.sort().map((n) =>
+        `<div class="game mine" data-mine="${esc(n)}"><b>${esc(n.replace(/\.gbc?$/i, ''))}</b>` +
+        `<span>Saved on this phone</span><div class="del" data-del="${esc(n)}">&#10005;</div></div>`).join('');
+    }
+    listMine().catch(() => {});
+
+    // The file picker must open from pointerup (Chrome only lets a touch open it on release).
+    const picker = document.getElementById('picker');
+    document.getElementById('addgame').addEventListener('pointerup', () => picker.click());
+    picker.addEventListener('change', async () => {
+      const f = picker.files[0]; picker.value = '';
+      if (!f) return;
+      const data = await f.arrayBuffer();
+      if (data.byteLength < 0x150 || data.byteLength > 8 * 1024 * 1024) { errEl.textContent = 'That does not look like a game file.'; return; }
+      await store('readwrite', (s) => s.put(data, f.name));
+      errEl.textContent = '';
+      await listMine();
+      start(document.querySelector(`[data-mine="${CSS.escape(f.name)}"]`), { name: f.name, data });
+    });
+
     overlay.addEventListener('pointerdown', async (e) => {
-      const g = e.target.closest('.game');
-      if (!g) return;
       e.preventDefault();
+      const del = e.target.closest('[data-del]');
+      if (del) {
+        if (confirm('Remove "' + del.dataset.del + '" from this phone?')) {
+          await store('readwrite', (s) => s.delete(del.dataset.del)); listMine();
+        }
+        return;
+      }
+      const g = e.target.closest('.game');
+      if (!g || g.id === 'addgame') return;
+      if (g.dataset.mine) {
+        const data = await store('readonly', (s) => s.get(g.dataset.mine));
+        start(g, { name: g.dataset.mine, data });
+      } else start(g, 'roms/' + g.dataset.rom);
+    });
+
+    async function start(g, src) {
       if (booted) return;
-      g.classList.add('loading');
       booted = true;
+      if (g) g.classList.add('loading');
       Emu.unlockAudio();
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen &&
@@ -142,13 +202,13 @@
         await screen.orientation.lock('portrait');
       } catch (err) { /* fine: not every browser allows it */ }
       try {
-        await Emu.boot('roms/' + g.dataset.rom, document.getElementById('lcd'));
+        await Emu.boot(src, document.getElementById('lcd'));
         overlay.remove();
       } catch (err) {
-        booted = false; g.classList.remove('loading');
-        document.getElementById('err').textContent = 'Could not start: ' + err.message;
+        booted = false; if (g) g.classList.remove('loading');
+        errEl.textContent = 'Could not start: ' + err.message;
       }
-    });
+    }
   </script>
 </body>
 </html>
