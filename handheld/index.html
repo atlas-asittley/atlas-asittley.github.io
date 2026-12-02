@@ -73,6 +73,11 @@
   #start-overlay h1 { font-size: 28px; color: #e6e8ec; }
   #start-overlay p { color: #8a909b; max-width: 320px; }
   #err { color: #e06a6a; }
+  .game { width: 280px; padding: 16px; border-radius: 12px; background: #2a2d34; text-align: left; }
+  .game b { display: block; font-size: 18px; color: #e6e8ec; }
+  .game span { color: #8a909b; font-size: 13px; }
+  .game.loading { background: #3a3f4a; }
+  #start-overlay a { color: #6b7280; font-size: 13px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -81,7 +86,7 @@
   <div id="strip">
     <div class="pill" data-zone="select">SELECT</div>
     <div class="pill" data-zone="start">START</div>
-    <a id="info" href="credits.html" aria-label="Credits">&#9432;</a>
+    <a id="info" href="./" aria-label="Game menu">&#9776;</a>
   </div>
 
   <div id="controls">
@@ -103,7 +108,10 @@
 
   <div id="start-overlay">
     <h1>Handheld</h1>
-    <p>Tap anywhere to start.</p>
+    <p>Pick a game.</p>
+    <div class="game" data-rom="tobu.gb"><b>Tobu Tobu Girl</b><span>Fast arcade platformer: climb as high as you can.</span></div>
+    <div class="game" data-rom="ucity.gbc"><b>&micro;City</b><span>Slow city builder: move a cursor around.</span></div>
+    <a href="credits.html">Credits &amp; licences</a>
     <p id="err"></p>
   </div>
 
@@ -112,13 +120,14 @@
   <script src="controls.js"></script>
   <script>
     "use strict";
-    const pick = new URLSearchParams(location.search).get('rom') || '';
-    const ROM = 'roms/' + (/^[\w.-]+\.gbc?$/.test(pick) ? pick : 'ucity.gbc');
     const overlay = document.getElementById('start-overlay');
     let booted = false;
     overlay.addEventListener('pointerdown', async (e) => {
+      const g = e.target.closest('.game');
+      if (!g) return;
       e.preventDefault();
       if (booted) return;
+      g.classList.add('loading');
       booted = true;
       Emu.unlockAudio();
       try {
@@ -129,10 +138,10 @@
         await screen.orientation.lock('portrait');
       } catch (err) { /* fine: not every browser allows it */ }
       try {
-        await Emu.boot(ROM, document.getElementById('lcd'));
+        await Emu.boot('roms/' + g.dataset.rom, document.getElementById('lcd'));
         overlay.remove();
       } catch (err) {
-        booted = false;
+        booted = false; g.classList.remove('loading');
         document.getElementById('err').textContent = 'Could not start: ' + err.message;
       }
     });
