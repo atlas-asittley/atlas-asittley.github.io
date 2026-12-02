@@ -140,7 +140,7 @@
   });
 
   // Kill every browser gesture: pinch-zoom, double-tap zoom, pull-to-refresh, long-press menu.
-  const stop = (e) => { if (!e.target.closest('a') && !(e.type === 'touchmove' && e.target.closest('#start-overlay'))) e.preventDefault(); };
+  const stop = (e) => { if (!e.target.closest('a, #start-overlay')) e.preventDefault(); };
   ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'dblclick'].forEach((ev) =>
     document.addEventListener(ev, stop, { passive: false }));
   document.addEventListener('contextmenu', (e) => e.preventDefault());
