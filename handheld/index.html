@@ -68,12 +68,12 @@
 
   #start-overlay {
     position: fixed; inset: 0; background: rgba(13,14,16,.92); display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 12px; z-index: 10; text-align: center; padding: 30px;
+    align-items: center; justify-content: center; gap: 8px; z-index: 10; overflow-y: auto; text-align: center; padding: 30px;
   }
   #start-overlay h1 { font-size: 28px; color: #e6e8ec; }
   #start-overlay p { color: #8a909b; max-width: 320px; }
   #err { color: #e06a6a; }
-  .game { width: 280px; padding: 16px; border-radius: 12px; background: #2a2d34; text-align: left; }
+  .game { width: 280px; padding: 10px 16px; border-radius: 12px; background: #2a2d34; text-align: left; }
   .game b { display: block; font-size: 18px; color: #e6e8ec; }
   .game span { color: #8a909b; font-size: 13px; }
   .game.loading { background: #3a3f4a; }
@@ -110,6 +110,9 @@
     <h1>Handheld</h1>
     <p>Pick a game.</p>
     <div class="game" data-rom="dawn.gbc"><b>Dawn Will Come</b><span>Action-adventure with combat.</span></div>
+    <div class="game" data-rom="aevilia.gbc"><b>Aevilia</b><span>Unfinished walk-around RPG.</span></div>
+    <div class="game" data-rom="shocklobster.gb"><b>Shock Lobster</b><span>Fast action: dodge obstacles with skills.</span></div>
+    <div class="game" data-rom="big2small.gb"><b>Big2Small</b><span>Slow puzzle, one square at a time.</span></div>
     <div class="game" data-rom="tobu.gb"><b>Tobu Tobu Girl</b><span>Fast arcade platformer: climb as high as you can.</span></div>
     <div class="game" data-rom="ucity.gbc"><b>&micro;City</b><span>Slow city builder: move a cursor around.</span></div>
     <a href="credits.html">Credits &amp; licences</a>
