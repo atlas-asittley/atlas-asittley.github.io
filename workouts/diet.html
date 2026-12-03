@@ -329,7 +329,7 @@
     if (val >= lo && val <= hi) return '<span style="color:' + col + '">in range ✓</span>';
     if (val > hi) return overOK ? '<span style="color:' + col + '">over target — fine ✓</span>'
                                 : '<span style="color:' + col + '">' + Math.round(val - hi) + unit + ' over</span>';
-    return '<span style="color:' + col + '">' + Math.round(lo - val) + unit + ' to target</span>';
+    return '<span style="color:' + col + '">' + Math.round(lo - val) + unit + ' to range</span>';
   }
   loadSettings().then(function () { return sb.from('workout_food_log').select('item,calories,protein').eq('log_date', today).order('created_at', { ascending: true }); })
     .then(function (res) {
@@ -349,7 +349,7 @@
       if (SETTINGS_OK) {
         h += '<tr class="target"><td>Target</td><td class="n">' + CAL_T.toLocaleString() + '</td><td class="n">' + PRO_T + 'g</td></tr>';
         h += '<tr class="target"><td>OK range</td><td class="n">' + CAL_MIN.toLocaleString() + '–' + CAL_MAX.toLocaleString() + '</td><td class="n">' + PRO_MIN + '–' + PRO_MAX + 'g</td></tr>';
-        h += '<tr class="left"><td>To target</td><td class="n">' + (tc >= CAL_T ? '—' : Math.round(CAL_T - tc)) + '</td><td class="n">' + (tp >= PRO_T ? '—' : Math.round(PRO_T - tp) + 'g') + '</td></tr>';
+        h += '<tr class="left"><td>To exact target</td><td class="n">' + (tc >= CAL_T ? '—' : Math.round(CAL_T - tc)) + '</td><td class="n">' + (tp >= PRO_T ? '—' : Math.round(PRO_T - tp) + 'g') + '</td></tr>';
       }
       h += '</table>';
       if (SETTINGS_OK) {
