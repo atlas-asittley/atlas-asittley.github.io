@@ -52,18 +52,18 @@
       <p>Start here on your phone: typing is easier.</p>
       <h2>First time?</h2>
       <ol class="steps"><li class="now">On your phone: ask to join</li><li>Wait for Drew to let you in (you'll get an email)</li>
-        <li><span>On the screen's web browser, go to <b>drewplays.com</b>, tap <b>This is the screen</b> and sign in with the same email</span></li><li>Scan the code on the screen with your phone's camera. You're in!</li></ol>
+        <li><span>On the screen's web browser, go to <b>bo.drewplays.com</b>, tap <b>This is the screen</b> and sign in with the same email</span></li><li>Scan the code on the screen with your phone's camera. You're in!</li></ol>
       <button class="ask" type="button">Ask to join</button>
       <h2>Already let in?</h2>
-      <p><b>On the screen:</b> open its web browser, go to <b>drewplays.com</b> and tap the button below. Sign in, and the game comes up with a code in the corner.</p>
-      <a class="big screen" data-screen href="https://drewplays.com/screen">This is the screen: open the game</a>
+      <p><b>On the screen:</b> open its web browser, go to <b>bo.drewplays.com</b> and tap the button below. Sign in, and the game comes up with a code in the corner.</p>
+      <a class="big screen" data-screen href="https://bo.drewplays.com/screen">This is the screen: open the game</a>
       <p><b>On your phone:</b> point your camera at the code on the screen and tap the link. That makes this phone your controller.</p>
     </div>
     <div id="scanned" hidden>
       <h1>Make this phone your controller</h1>
       <ol class="steps"><li class="now">Enter your email</li><li>Wait for Drew to let you in</li><li>Sign in with a code or Google</li><li>Your phone is the controller</li></ol>
       <button class="ask" type="button">New here: ask to join</button>
-      <a class="big go" data-game href="https://drewplays.com/">Already let in: play</a>
+      <a class="big go" data-game href="https://bo.drewplays.com/">Already let in: play</a>
     </div>
   </section>
 
@@ -85,9 +85,9 @@
   <section id="wait" hidden>
     <h1>Step 2: wait for Drew</h1>
     <ol class="steps"><li class="done">You asked</li><li class="now">Drew lets you in (you get an email)</li><li>Sign in on the screen</li><li>Scan the screen's code with this phone</li></ol>
-    <p>When the "you're in" email arrives, go to your <b>screen</b> (a TV, projector or laptop), open its web browser, go to <b class="host">drewplays.com</b>, tap <b>This is the screen</b> and sign in with <b id="mine">the same email</b>.</p>
+    <p>When the "you're in" email arrives, go to your <b>screen</b> (a TV, projector or laptop), open its web browser, go to <b class="host">bo.drewplays.com</b>, tap <b>This is the screen</b> and sign in with <b id="mine">the same email</b>.</p>
     <p>The game comes up with a code in the corner. Scan it with this phone's camera and sign in once more on the phone. This phone is then your controller.</p>
-    <a class="big go" id="waitgo" data-game href="https://drewplays.com/" hidden>I got the email: play</a>
+    <a class="big go" id="waitgo" data-game href="https://bo.drewplays.com/" hidden>I got the email: play</a>
     <div class="tip"><b>Signing in:</b> Gmail address? Tap <b>Google</b>. Otherwise type your email and enter the code it sends you.
       Codes only go to emails Drew has let in. No code? Check spam, and that it's the same email.</div>
     <button class="link" type="button" data-back>Use a different email</button>
@@ -97,7 +97,7 @@
 const URL_ = 'https://igaulapupbtdcqqjobhs.supabase.co/rest/v1/drewplays_join_requests';
 const KEY = 'sb_publishable_7yi3BNg-J-K5nralw5JSww_c71Pge6e';   // public by design (see Supabase notes); the table only accepts new requests
 const TEST = location.hostname === 'test.drewplays.com' || location.pathname.startsWith('/join-test');   // 11-22: the test copy's public ask page
-const GAME = TEST ? 'https://test.drewplays.com' : 'https://drewplays.com';
+const GAME = TEST ? 'https://test.drewplays.com' : 'https://bo.drewplays.com';
 if (TEST) document.querySelector('.flag').textContent = "BO'S BACKYARD — TEST";
 const $ = id => document.getElementById(id), DAY = 86400000;
 /* What this phone remembers between visits: which screen it scanned and which email asked. Never needed to work. */
