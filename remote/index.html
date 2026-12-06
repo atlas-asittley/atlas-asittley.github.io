@@ -223,7 +223,7 @@
     <button class="key" data-lg="button:VOLUMEDOWN" aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 12h5"/></svg></button>
     <button class="key" data-lg="button:VOLUMEUP" aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 12h5M18.5 9.5v5"/></svg></button>
   </div>
-  <a class="games" id="games" href="http://192.168.1.23:5302/play" target="_blank" rel="noopener">✦ TV games: use your phone as the controller</a>
+  <a class="games" id="games" href="https://drewplays.com/" target="_blank" rel="noopener">✦ Game hub: pick a game, join with the code on the screen</a>
   <button class="roku" id="toroku">Back to the Roku</button>
 </section>
 <div id="status" role="status"></div>
@@ -289,7 +289,7 @@
   // Drew 11-08: closing the panel always means going back to the Roku (the Roku keys can't drive the browser)
   // TV Play portal (laptop :5302). Home Wi-Fi address by default; Drew's phone runs Tailscale, which blocks home
   // addresses, so he gets the Tailscale one (picked by his member label, not his email).
-  const playAt = host => { $('games').href = `http://${host}:5302/play`; };
+  const playAt = () => {};   // Drew 12-06: the games link is the Cloudflare hub now, the same from every network
   if (!WEB) playAt(location.hostname);
   $('tvx').onclick = $('toroku').onclick = () => { send('lg', 'roku'); panel(false); };
   document.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => send('lg', b.dataset.lg));
