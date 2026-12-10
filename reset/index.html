@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set a new password</title>
+<style>body{margin:0;font:18px system-ui;background:#111;color:#eee;display:flex;justify-content:center}
+main{max-width:420px;width:100%;padding:32px 16px}input,button{width:100%;box-sizing:border-box;font:inherit;padding:14px;margin:8px 0;border-radius:10px;border:1px solid #444;background:#222;color:#eee}
+button{background:#4a7cff;border:0;font-weight:600}#msg{margin-top:12px}</style></head><body><main>
+<h1>Set a new password</h1><p id="msg">Checking your reset link…</p>
+<form id="f" hidden><input id="p1" type="password" placeholder="New password" autocomplete="new-password" minlength="6" required>
+<input id="p2" type="password" placeholder="Same password again" autocomplete="new-password" minlength="6" required>
+<button id="go">Save password</button></form>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=supabase.createClient('https://igaulapupbtdcqqjobhs.supabase.co','sb_publishable_7yi3BNg-J-K5nralw5JSww_c71Pge6e');
+const msg=document.getElementById('msg'),f=document.getElementById('f');
+function ready(){msg.textContent='Type your new password twice.';f.hidden=false;}
+sb.auth.onAuthStateChange((ev,s)=>{if(s)ready();});
+setTimeout(async()=>{const {data}=await sb.auth.getSession();if(data.session)ready();else if(f.hidden)msg.textContent='This link has expired or was already used. Ask Claude for a new reset email.';},2500);
+f.onsubmit=async e=>{e.preventDefault();const a=p1.value,b=p2.value;
+ if(a!==b){msg.textContent='The two passwords don’t match.';return;}
+ go.disabled=true;go.textContent='Saving…';
+ const {error}=await sb.auth.updateUser({password:a});
+ if(error){msg.textContent='Didn’t work: '+error.message;go.disabled=false;go.textContent='Save password';return;}
+ f.hidden=true;msg.innerHTML='Saved, and you’re signed in. <a style="color:#8af" href="../remote/">Open the TV remote</a>';};
+</script></main></body></html>
