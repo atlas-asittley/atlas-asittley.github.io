@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Steady Hands</title>
+<meta name="description" content="Tap a body part, pick the procedure, make the real calls. A game, not medical advice.">
+<style>
+:root{
+  --bg:#0f1a1f; --panel:#16252c; --ink:#eaf4f2; --dim:#9bb3b0; --accent:#38d0a8; --warn:#ff6b5a;
+  --gold:#ffd166; --skin:#f1c7a3; --skin2:#d9a882; --gown:#7fb7d9; --line:#25404a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{min-height:100vh;padding:12px 16px 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1000px;margin:0 auto 10px}
+h1{font-size:22px;margin:0;letter-spacing:.5px}
+h1 span{color:var(--accent)}
+.meter{flex:1;min-width:170px}
+.meter .lbl{font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+.bar{height:12px;background:#0a1114;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--warn),var(--gold),var(--accent));background-size:300% 100%;background-position:100% 0;transition:width .4s,background-position .4s}
+.score{font-weight:700;color:var(--gold);white-space:nowrap}
+.btn{background:#22414b;color:var(--ink);border:1px solid #2f5a66;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+.btn:hover{background:#2a4f5b}
+.btn.primary{background:var(--accent);color:#06201a;border-color:var(--accent);font-weight:700}
+main{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:18px;align-items:start}
+@media (max-width:760px){main{grid-template-columns:1fr} svg.body{max-height:52vh}}
+.table{background:radial-gradient(ellipse at center,#1d3a3a 0%,#132629 70%);border:1px solid var(--line);border-radius:18px;padding:10px;position:relative}
+svg.body{width:100%;height:auto;max-height:70vh;display:block;margin:auto}
+.hot{cursor:pointer;fill:rgba(56,208,168,0);stroke:rgba(56,208,168,0);stroke-width:3;transition:.2s}
+.hot:hover,.hot.sel{fill:rgba(56,208,168,.18);stroke:rgba(56,208,168,.9)}
+.hot.done{fill:rgba(255,209,102,.14);stroke:rgba(255,209,102,.7)}
+.pulse{animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{stroke:rgba(56,208,168,.15)}50%{stroke:rgba(56,208,168,.6)}}
+.tag{font-size:11px;fill:var(--ink);pointer-events:none;font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;min-height:300px}
+.panel h2{margin:0 0 4px;font-size:20px}
+.case{background:#0f1c21;border-left:4px solid var(--gold);padding:10px 12px;border-radius:8px;margin:10px 0;color:#d8e6e3}
+.q{font-size:18px;font-weight:650;margin:14px 0 8px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:#1c323a;border:1px solid #2b4c57;color:var(--ink);border-radius:12px;padding:11px 13px;font:inherit;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{background:#16443a;border-color:var(--accent)}
+.opt.wrong{background:#4a2222;border-color:var(--warn)}
+.opt:disabled{cursor:default;opacity:.9}
+.why{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:15px}
+.why.good{background:#123a31;border:1px solid #2a7a64}
+.why.bad{background:#3d1d1d;border:1px solid #8a3a33}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.list{display:grid;gap:8px;margin-top:10px}
+.proc{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1c323a;border:1px solid #2b4c57;border-radius:12px;padding:11px 13px;cursor:pointer;color:var(--ink);font:inherit;text-align:left}
+.proc:hover{border-color:var(--accent)}
+.proc small{color:var(--dim)}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#33302a;color:var(--gold);white-space:nowrap}
+.steps{display:flex;gap:4px;margin:6px 0}
+.steps i{flex:1;height:5px;border-radius:3px;background:#24404a}
+.steps i.on{background:var(--accent)}
+canvas.steady{width:100%;max-width:560px;aspect-ratio:16/10;display:block;margin:8px auto;background:#2a1418;border-radius:14px;touch-action:none;border:2px solid #5a2a30}
+.flash{animation:flash .35s}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(255,80,80,.9)}100%{box-shadow:0 0 0 18px rgba(255,80,80,0)}}
+.dim{color:var(--dim)}
+.fine{font-size:12px;color:var(--dim);max-width:1000px;margin:16px auto 0}
+.over{position:fixed;inset:0;background:rgba(5,10,12,.82);display:none;place-items:center;padding:16px;z-index:5}
+.over.show{display:grid}
+.over .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:420px;text-align:center}
+.nose{transition:fill .2s}
+</style>
+</head>
+<body>
+<header>
+  <h1>Steady <span>Hands</span></h1>
+  <div class="meter"><div class="lbl"><span>Patient stability</span><span id="stabTxt">100%</span></div><div class="bar"><i id="stab"></i></div></div>
+  <div class="score" id="score">0 pts</div>
+  <button class="btn" id="speakBtn" title="Read aloud">🔊 Read aloud: off</button>
+</header>
+
+<main>
+  <div class="table">
+    <svg class="body" viewBox="0 0 300 600" aria-label="Patient">
+      <!-- bed sheet -->
+      <rect x="20" y="10" width="260" height="580" rx="30" fill="#e8eef0" opacity=".08"/>
+      <!-- legs -->
+      <rect x="108" y="380" width="38" height="190" rx="18" fill="var(--skin)"/>
+      <rect x="154" y="380" width="38" height="190" rx="18" fill="var(--skin)"/>
+      <!-- arms -->
+      <rect x="52" y="140" width="34" height="190" rx="17" fill="var(--skin)" transform="rotate(8 69 140)"/>
+      <rect x="214" y="140" width="34" height="190" rx="17" fill="var(--skin)" transform="rotate(-8 231 140)"/>
+      <circle cx="96" cy="340" r="19" fill="var(--skin2)"/>
+      <circle cx="204" cy="340" r="19" fill="var(--skin2)"/>
+      <!-- gown torso -->
+      <rect x="88" y="125" width="124" height="270" rx="36" fill="var(--gown)"/>
+      <path d="M110 130 L150 175 L190 130" stroke="#5c94b8" stroke-width="4" fill="none"/>
+      <circle cx="132" cy="250" r="3" fill="#5c94b8"/><circle cx="168" cy="290" r="3" fill="#5c94b8"/><circle cx="140" cy="330" r="3" fill="#5c94b8"/>
+      <!-- neck/head -->
+      <rect x="135" y="100" width="30" height="34" rx="10" fill="var(--skin2)"/>
+      <ellipse cx="150" cy="68" rx="44" ry="50" fill="var(--skin)"/>
+      <path d="M108 52 Q150 0 192 52 Q178 30 150 28 Q120 30 108 52Z" fill="#6b4a32"/>
+      <ellipse cx="133" cy="66" rx="6" ry="4" fill="#3b2a20"/><ellipse cx="167" cy="66" rx="6" ry="4" fill="#3b2a20"/>
+      <ellipse class="nose" id="nose" cx="150" cy="82" rx="6" ry="5" fill="var(--skin2)"/>
+      <path d="M138 98 Q150 104 162 98" stroke="#a5604a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- hotspots -->
+      <ellipse class="hot pulse" data-r="eyes" cx="150" cy="66" rx="34" ry="12"/>
+      <ellipse class="hot pulse" data-r="head" cx="150" cy="95" rx="30" ry="18"/>
+      <rect class="hot pulse" data-r="chest" x="92" y="140" width="116" height="100" rx="26"/>
+      <rect class="hot pulse" data-r="abdomen" x="92" y="250" width="116" height="110" rx="26"/>
+      <rect class="hot pulse" data-r="rarm" x="46" y="140" width="42" height="180" rx="20"/>
+      <rect class="hot pulse" data-r="larm" x="212" y="140" width="42" height="180" rx="20"/>
+      <circle class="hot pulse" data-r="hand" cx="204" cy="340" r="24"/>
+      <rect class="hot pulse" data-r="leg" x="102" y="380" width="96" height="196" rx="24"/>
+      <text class="tag" x="150" y="44" text-anchor="middle">Eyes</text>
+      <text class="tag" x="150" y="119" text-anchor="middle" style="fill:#16252c">Airway</text>
+      <text class="tag" x="150" y="196" text-anchor="middle">Chest</text>
+      <text class="tag" x="150" y="310" text-anchor="middle">Belly</text>
+      <text class="tag" x="67" y="236" text-anchor="middle">R arm</text>
+      <text class="tag" x="233" y="236" text-anchor="middle">L arm</text>
+      <text class="tag" x="204" y="378" text-anchor="middle">Hand</text>
+      <text class="tag" x="150" y="480" text-anchor="middle">Legs</text>
+    </svg>
+  </div>
+  <section class="panel" id="panel"></section>
+</main>
+<p class="fine">A game for curiosity, simplified on purpose. Not medical training or advice. Real procedures are done by trained clinicians following their own protocols.</p>
+
+<div class="over" id="over"><div class="card" id="overCard"></div></div>
+
+<script>
+// ---------- content ----------
+// Each step: {q, opts:[{t, ok, why}]}  or {steady:'iv'|'tube'|'appendix', q}
+const REGIONS = {
+  eyes:{name:'Eyes', procs:['eyewash']},
+  head:{name:'Airway', procs:['intubate']},
+  chest:{name:'Chest', procs:['cpr','chesttube']},
+  abdomen:{name:'Belly', procs:['appendix']},
+  larm:{name:"Patient's left arm", procs:['iv']},
+  rarm:{name:"Patient's right arm", procs:['labs']},
+  hand:{name:'Hand', procs:['suture']},
+  leg:{name:'Legs', procs:['splint']},
+};
+const PROCS = {
+ iv:{title:'Start an IV', sub:'Fluids for a dehydrated patient', case:'Maya, 34, has been vomiting for two days. She is dizzy, her mouth is dry and her heart is racing. She needs fluids into a vein, and she will stay overnight.',
+  steps:[
+   {q:'Which IV catheter size?', opts:[
+     {t:'24 gauge (tiny)', ok:false, why:'Smaller gauge numbers mean BIGGER needles. 24 is tiny, meant for babies or very fragile veins; fluids would run in too slowly.'},
+     {t:'18 gauge (large)', ok:true, why:'Right. 18 is big enough to run fluids in fast and still fits a healthy adult vein.'},
+     {t:'14 gauge (huge)', ok:false, why:'14 is a major-trauma size: very fast, but painful and more than she needs.'}]},
+   {q:'Where do you place it for an overnight stay?', opts:[
+     {t:'A straight vein on the forearm', ok:true, why:'Good. The forearm is comfortable and the line will not kink every time she bends her elbow.'},
+     {t:'Right in the bend of the elbow', ok:false, why:'It works and is popular in emergencies, but it kinks and alarms whenever she bends her arm overnight.'},
+     {t:'The top of the foot', ok:false, why:'In adults the foot is a last resort: higher risk of clots and infection, and she cannot walk around.'}]},
+   {q:'Where does the tourniquet go?', opts:[
+     {t:'Above the spot, on the upper arm', ok:true, why:'Yes. Squeezing above the site traps blood in the veins so they swell and are easy to hit.'},
+     {t:'Below the spot, at the wrist', ok:false, why:'Blood flows back toward the heart, so a band below the site does not fill the vein you want.'},
+     {t:'No tourniquet needed', ok:false, why:'Without it the vein stays flat and hard to find.'}]},
+   {q:'How do you clean the skin?', opts:[
+     {t:'Chlorhexidine scrub, then let it dry', ok:true, why:'Right. Scrub, and let it dry completely: the drying is part of how it kills germs.'},
+     {t:'Wipe, then blow on it to dry it fast', ok:false, why:'Blowing puts germs right back on the clean skin.'},
+     {t:'Skip it; the needle is sterile', ok:false, why:'Germs on the skin get pushed in by the needle. Skin prep is never skipped.'}]},
+   {steady:'iv', q:'Steady hands: thread the catheter up the vein. Drag the needle tip from the green dot to the flag without touching the vein wall.'},
+   {q:'Which fluid do you hang?', opts:[
+     {t:"Lactated Ringer's", ok:true, why:"Good. It is a balanced salt solution that stays in the bloodstream and refills her volume."},
+     {t:'Normal saline (0.9% salt)', ok:true, why:'Also a solid choice: it matches the salt level of blood, so it stays in the vessels and restores volume.'},
+     {t:'D5W (sugar water)', ok:false, why:'Once the sugar is used up it is basically plain water, which spreads into all the cells instead of staying in the blood. Poor for refilling volume.'},
+     {t:'3% hypertonic saline', ok:false, why:'That is for specific, serious sodium problems or brain swelling. Dangerous to give for simple dehydration.'}]},
+  ]},
+ labs:{title:'Draw blood', sub:'Order of draw and tube colors', case:'The doctor wants blood cultures (fever, possible infection), a complete blood count, and a clotting test before surgery.',
+  steps:[
+   {q:'Which do you fill FIRST?', opts:[
+     {t:'Blood culture bottles', ok:true, why:'Yes. Cultures always go first so nothing from the other tubes can contaminate them.'},
+     {t:'Lavender tube', ok:false, why:'Lavender comes late in the order: its additive could carry over into the later tubes.'},
+     {t:'Whichever is closest', ok:false, why:'There is a set order of draw so additives from one tube do not spoil the next test.'}]},
+   {q:'Which tube for the clotting test?', opts:[
+     {t:'Light blue top', ok:true, why:'Right. Light blue holds citrate, which pauses clotting in a way the lab can reverse and then time.'},
+     {t:'Lavender top', ok:false, why:'Lavender (EDTA) is for blood counts. It locks up the calcium clotting needs, so the clotting test would be wrong.'},
+     {t:'Gray top', ok:false, why:'Gray is mostly for glucose and alcohol levels.'}]},
+   {q:'Which tube for the complete blood count?', opts:[
+     {t:'Lavender top', ok:true, why:'Yes. Lavender keeps the cells whole and unclotted so they can be counted.'},
+     {t:'Light blue top', ok:false, why:'Light blue is for clotting tests.'},
+     {t:'Red top', ok:false, why:'Red lets the blood clot, so there would be no loose cells to count.'}]},
+  ]},
+ intubate:{title:'Place a breathing tube', sub:'Intubation', case:'Frank, 58, about 6 feet tall, is barely breathing after an overdose and his oxygen is dropping. He needs a breathing tube.',
+  steps:[
+   {q:'What do you do right before you start?', opts:[
+     {t:'Give him 100% oxygen for a few minutes first', ok:true, why:'Right. Pre-oxygenating fills his lungs with oxygen so he has a safety buffer while he is not breathing during the procedure.'},
+     {t:'Go straight in; every second counts', ok:false, why:'Rushing without pre-oxygenating means his oxygen can crash during the attempt.'},
+     {t:'Have him take a deep breath and hold it', ok:false, why:'He is barely conscious, and holding a breath is no substitute for oxygen.'}]},
+   {q:'Which tube size for an adult man?', opts:[
+     {t:'5.0', ok:false, why:'That is a child-to-teen size: too narrow, hard to breathe through.'},
+     {t:'7.5 to 8.0', ok:true, why:'Good. Typical adult men take about 7.5 to 8.0 (the number is the inside width in millimeters).'},
+     {t:'10.0', ok:false, why:'Too big to pass safely between the vocal cords.'}]},
+   {q:'With a curved blade, where does the tip go?', opts:[
+     {t:'Into the small groove in front of the flap that covers the windpipe', ok:true, why:'Yes. Pressing there tips the flap (the epiglottis) up and shows the vocal cords.'},
+     {t:'Directly under that flap, lifting it', ok:false, why:'That is the technique for a STRAIGHT blade, not a curved one.'},
+     {t:'Into the food pipe', ok:false, why:'The food pipe is the wrong tube entirely.'}]},
+   {steady:'tube', q:'Steady hands: guide the tube between the vocal cords. Drag from the green dot down to the flag.'},
+   {q:'How do you prove the tube is in the windpipe?', opts:[
+     {t:'A carbon-dioxide monitor showing a breath wave', ok:true, why:'Right. Only the lungs breathe out carbon dioxide, so a steady wave proves the tube is in the windpipe.'},
+     {t:'Fog inside the tube', ok:false, why:'Fog can appear even when the tube is in the food pipe. Not reliable.'},
+     {t:'The chest rises', ok:false, why:'Helpful, but it can fool you. It is not proof on its own.'}]},
+  ]},
+ cpr:{title:'CPR', sub:'Chest compressions', case:'A man collapses in the waiting room. He is not breathing normally and has no pulse. Help and the defibrillator are on the way.',
+  steps:[
+   {q:'Where do your hands go?', opts:[
+     {t:'Center of the chest, on the lower half of the breastbone', ok:true, why:'Yes. That spot squeezes the heart between the breastbone and spine.'},
+     {t:'Over the left side, where the heart is', ok:false, why:'Pushing off-center breaks ribs and moves less blood.'},
+     {t:'On the upper belly', ok:false, why:'Too low: risks the liver and does not squeeze the heart.'}]},
+   {q:'How fast?', opts:[
+     {t:'100 to 120 pushes a minute', ok:true, why:'Right. Roughly the beat of "Stayin\' Alive".'},
+     {t:'About 60 a minute', ok:false, why:'Too slow to keep blood pressure up.'},
+     {t:'As fast as you possibly can', ok:false, why:'Above about 120 the heart cannot refill between pushes.'}]},
+   {q:'How deep, for an adult?', opts:[
+     {t:'At least 2 inches (5 cm), but not past about 2.4 inches', ok:true, why:'Yes. Deep enough to move blood, and let the chest come all the way back up after each push.'},
+     {t:'About half an inch', ok:false, why:'Far too shallow to move blood.'},
+     {t:'As deep as it will go', ok:false, why:'Past about 2.4 inches causes injuries without helping.'}]},
+  ]},
+ chesttube:{title:'Chest tube', sub:'Collapsed lung after a car crash', case:'Lena, 27, was in a car crash. Air is leaking around her right lung and squeezing it flat. She needs a chest tube to let the air out.',
+  steps:[
+   {q:'Where on the chest does the tube go in?', opts:[
+     {t:'On her side, about level with the nipple, in front of the armpit midline', ok:true, why:'Right. This "safe triangle" on the side avoids the big muscles, the heart and the organs below.'},
+     {t:'High on the front, under the collarbone', ok:false, why:'That high front spot is used for a quick emergency NEEDLE to let air out, not for the tube itself.'},
+     {t:'Low, near the bottom ribs', ok:false, why:'Too low: you could hit the liver or spleen.'}]},
+   {q:'Over or under the rib?', opts:[
+     {t:'Over the TOP of the rib', ok:true, why:'Yes. Each rib carries a nerve, an artery and a vein along its bottom edge, so you go over the top.'},
+     {t:'Under the bottom edge of the rib', ok:false, why:'That is exactly where the nerve, artery and vein run. It risks serious bleeding.'}]},
+  ]},
+ appendix:{title:'Appendectomy', sub:'Belly pain', case:'Theo, 19, had pain around his belly button that moved down and to his right. He has a fever and has lost his appetite.',
+  steps:[
+   {q:'Where would the pain settle with appendicitis?', opts:[
+     {t:'Lower right belly', ok:true, why:'Right. The pain classically starts near the belly button and moves to the lower right.'},
+     {t:'Upper left belly', ok:false, why:'That is more the stomach or spleen area.'},
+     {t:'Center of the chest', ok:false, why:'That points to the heart or food pipe, not the appendix.'}]},
+   {q:'Most common way to remove it today?', opts:[
+     {t:'Keyhole surgery: a camera and tools through small cuts', ok:true, why:'Yes. Laparoscopic surgery uses small cuts, so recovery is usually quicker.'},
+     {t:'A large cut across the whole belly', ok:false, why:'Open surgery still happens, but it is not the usual first choice.'},
+     {t:'Through the mouth with a scope', ok:false, why:'The appendix cannot be reached that way.'}]},
+   {steady:'appendix', q:'Steady hands: lift the appendix out through the keyhole. Drag from the green dot to the flag without touching anything.'},
+  ]},
+ suture:{title:'Stitch a cut', sub:'Hand laceration', case:'Sam sliced his palm cutting a bagel. It is a clean cut about an inch long.',
+  steps:[
+   {q:'What do you check BEFORE numbing it?', opts:[
+     {t:'Feeling, movement and blood flow in the fingers', ok:true, why:'Right. Once it is numb you can no longer tell whether a nerve or tendon was cut.'},
+     {t:'His blood type', ok:false, why:'Not needed for a small cut.'},
+     {t:'Nothing; numb it first so it does not hurt', ok:false, why:'Numbing first hides nerve damage you are supposed to find.'}]},
+   {q:'How do you clean it?', opts:[
+     {t:'Rinse it out with plenty of saline or clean water', ok:true, why:'Yes. Volume of rinse is what washes out the germs and grit.'},
+     {t:'Pour hydrogen peroxide in it', ok:false, why:'It damages healthy tissue and slows healing.'},
+     {t:'Just a quick wipe', ok:false, why:'Not enough. Dirt left inside means infection.'}]},
+   {q:'Which stitch material?', opts:[
+     {t:'Thin nylon, size 4-0 or 5-0', ok:true, why:'Right. Thin, strong and smooth, so less scarring.'},
+     {t:'Thick 2-0 silk', ok:false, why:'Way too thick for a hand: more scarring and a bigger infection risk.'},
+     {t:'Fishing line', ok:false, why:'Not sterile. No.'}]},
+   {q:'When do the stitches come out?', opts:[
+     {t:'In about 10 to 14 days', ok:true, why:'Yes. Hands move and stretch a lot, so the stitches stay in longer than on the face.'},
+     {t:'In 2 days', ok:false, why:'The cut would pull open.'},
+     {t:'In 6 weeks', ok:false, why:'Left that long, stitches leave track marks and can get infected.'}]},
+  ]},
+ splint:{title:'Splint a broken leg', sub:'Shin fracture', case:'Jo, 41, fell off a ladder. Her shin is swollen and bent where it should be straight.',
+  steps:[
+   {q:'What do you check first, and again after splinting?', opts:[
+     {t:'Pulse, color and feeling in her foot', ok:true, why:'Right. A broken bone can pinch an artery or nerve; you check before and after.'},
+     {t:'Her reflexes at the knee', ok:false, why:'Not the priority. Blood flow beyond the break is.'},
+     {t:'Whether she can walk on it', ok:false, why:'Never make someone stand on a likely fracture.'}]},
+   {q:'How far does the splint reach?', opts:[
+     {t:'From above the knee to below the ankle', ok:true, why:'Yes. Hold the joint above and the joint below still, or the broken ends keep moving.'},
+     {t:'Just over the broken spot', ok:false, why:'The bone can still move at the knee and ankle.'},
+     {t:'Only the ankle', ok:false, why:'That does not hold the shin at all.'}]},
+   {q:'Then what?', opts:[
+     {t:'Raise it, ice it, and get an X-ray', ok:true, why:'Right. Raising and icing cut the swelling; the X-ray shows exactly what broke.'},
+     {t:'Straighten it hard on the spot', ok:false, why:'Forcing it without training can tear blood vessels and nerves.'},
+     {t:'Heat pack and walk it off', ok:false, why:'Heat increases swelling. Do not walk on it.'}]},
+  ]},
+ eyewash:{title:'Chemical in the eye', sub:'Eye flush', case:'A cleaner splashed drain cleaner in his eye. It burns and he cannot open it.',
+  steps:[
+   {q:'First move?', opts:[
+     {t:'Rinse the eye with water or saline right away', ok:true, why:'Right. Start rinsing immediately: every second the chemical sits there it does more damage.'},
+     {t:'Rinse with vinegar to cancel out the chemical', ok:false, why:'Neutralizing in the eye causes heat and a second injury. Plain water or saline only.'},
+     {t:'Patch the eye and call the eye doctor', ok:false, why:'Waiting lets the chemical keep burning.'}]},
+   {q:'How long do you rinse?', opts:[
+     {t:'A long time: at least 15 minutes, and until tests show the eye is back to normal', ok:true, why:'Yes. Strong chemicals like drain cleaner need long rinsing; the team tests the eye surface before stopping.'},
+     {t:'About 10 seconds', ok:false, why:'Nowhere near enough to wash it all out.'},
+     {t:'Until it stops stinging', ok:false, why:'Pain is not a reliable guide. Damage can continue after it eases.'}]},
+  ]},
+};
+
+// ---------- state ----------
+let stab=100, score=0, done=new Set(), cur=null, stepIx=0, firstTry=true, speakOn=false;
+try{speakOn=localStorage.getItem('sh-speak')==='1'}catch(e){}
+const $=s=>document.querySelector(s), panel=$('#panel');
+
+function setStab(v){stab=Math.max(0,Math.min(100,v));$('#stab').style.width=stab+'%';$('#stab').style.backgroundPosition=(stab)+'% 0';$('#stabTxt').textContent=stab+'%';
+  $('#nose').style.fill = stab<40 ? '#ff5a4a' : 'var(--skin2)';
+  if(stab<=0) gameOver();}
+function addScore(n){score+=n;$('#score').textContent=score+' pts'}
+
+// ---------- sound + speech ----------
+let ac;
+function beep(f,d,type='sine',vol=.15){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+const buzz=()=>{beep(110,.35,'sawtooth',.2);beep(116,.35,'square',.08)};
+const ding=()=>{beep(880,.15);setTimeout(()=>beep(1320,.2),110)};
+function say(t){if(!speakOn||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;speechSynthesis.speak(u)}
+function updSpeakBtn(){$('#speakBtn').textContent='🔊 Read aloud: '+(speakOn?'on':'off')}
+$('#speakBtn').onclick=()=>{speakOn=!speakOn;try{localStorage.setItem('sh-speak',speakOn?'1':'0')}catch(e){}updSpeakBtn();if(speakOn)say('Read aloud is on.');else speechSynthesis&&speechSynthesis.cancel()};
+updSpeakBtn();
+
+// ---------- screens ----------
+function home(){
+  cur=null; document.querySelectorAll('.hot').forEach(h=>h.classList.remove('sel'));
+  const total=Object.keys(PROCS).length;
+  panel.innerHTML=`<h2>Welcome to the ward</h2>
+   <p class="dim">Tap a glowing part of the patient. Each spot has a real procedure where you make the calls: needle sizes, fluids, tube colors, where to cut. Wrong calls cost patient stability, and the steady-hands rounds buzz if you touch the walls.</p>
+   <p><b>${done.size}</b> of ${total} procedures done.</p>
+   <div class="list">${Object.entries(REGIONS).map(([r,R])=>R.procs.map(p=>procBtn(p)).join('')).join('')}</div>`;
+  bindProcBtns(); say('Tap a part of the patient to start a procedure.');
+}
+function procBtn(p){const P=PROCS[p];return `<button class="proc" data-p="${p}"><span><b>${P.title}</b><br><small>${P.sub}</small></span>${done.has(p)?'<span class="badge">✓ done</span>':''}</button>`}
+function bindProcBtns(){panel.querySelectorAll('.proc').forEach(b=>b.onclick=()=>start(b.dataset.p))}
+function region(r){
+  document.querySelectorAll('.hot').forEach(h=>h.classList.toggle('sel',h.dataset.r===r));
+  const R=REGIONS[r];
+  if(R.procs.length===1) return start(R.procs[0]);
+  panel.innerHTML=`<h2>${R.name}</h2><p class="dim">Choose a procedure.</p><div class="list">${R.procs.map(procBtn).join('')}</div><div class="row"><button class="btn" id="back">← Back</button></div>`;
+  bindProcBtns(); $('#back').onclick=home; toPanel(); say(R.name+'. Choose a procedure.');
+}
+const narrow=()=>window.innerWidth<760;
+function toPanel(){if(narrow())panel.scrollIntoView({behavior:'smooth',block:'start'})}
+function start(p){cur=p;stepIx=0;render(true);toPanel()}
+function stepsBar(P){return `<div class="steps">${P.steps.map((_,i)=>`<i class="${i<stepIx?'on':''}"></i>`).join('')}</div>`}
+function render(showCase){
+  const P=PROCS[cur]; firstTry=true;
+  if(stepIx>=P.steps.length) return finish();
+  const S=P.steps[stepIx];
+  let h=`<h2>${P.title}</h2>${stepsBar(P)}<div class="case">${P.case}</div><div class="q">${S.q}</div>`;
+  if(S.steady){
+    h+=`<canvas class="steady" id="cv" width="800" height="500"></canvas><div class="row"><span class="dim" id="stMsg">Touch the green dot to start.</span></div>`;
+    panel.innerHTML=h+`<div class="row"><button class="btn" id="back">← Leave procedure</button></div>`;
+    $('#back').onclick=home; steady(S.steady); say(S.q); return;
+  }
+  h+=`<div class="opts">${S.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o.t}</button>`).join('')}</div><div id="fb"></div>
+      <div class="row"><button class="btn" id="back">← Leave procedure</button></div>`;
+  panel.innerHTML=h; $('#back').onclick=home;
+  panel.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.i,b));
+  say((showCase?P.case+' ':'')+S.q+' Options: '+S.opts.map((o,i)=>(i+1)+', '+o.t).join('. '));
+}
+function pick(i,btn){
+  const o=PROCS[cur].steps[stepIx].opts[i];
+  btn.disabled=true;
+  if(o.ok){
+    btn.classList.add('right'); ding(); addScore(firstTry?100:40);
+    panel.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+    $('#fb').innerHTML=`<div class="why good">✓ ${o.why}</div><div class="row"><button class="btn primary" id="next">Next →</button></div>`;
+    $('#next').onclick=()=>{stepIx++;render(false)}; say('Correct. '+o.why);
+  } else {
+    btn.classList.add('wrong'); buzz(); firstTry=false; setStab(stab-10);
+    panel.classList.remove('flash'); void panel.offsetWidth; panel.classList.add('flash');
+    $('#fb').innerHTML=`<div class="why bad">✗ ${o.why} <b>Try again.</b></div>`; say('Not quite. '+o.why+' Try again.');
+  }
+}
+function finish(){
+  done.add(cur); markDone(); setStab(stab+5); addScore(150);
+  const P=PROCS[cur], total=Object.keys(PROCS).length;
+  ding(); setTimeout(ding,250);
+  if(done.size===total){return showOver(`<h2>🏆 Shift complete!</h2><p>Every procedure done with ${stab}% patient stability and <b>${score}</b> points.</p><button class="btn primary" onclick="resetGame()">Play again</button>`)}
+  panel.innerHTML=`<h2>✓ ${P.title} complete</h2><p>+150 points. Patient stability back up a little.</p><p class="dim">${done.size} of ${total} procedures done.</p><div class="row"><button class="btn primary" id="back">Next patient →</button></div>`;
+  $('#back').onclick=()=>{home();if(narrow())window.scrollTo({top:0,behavior:'smooth'})}; say(P.title+' complete. Tap another part of the patient.');
+}
+function markDone(){for(const [r,R] of Object.entries(REGIONS)){const el=document.querySelector(`.hot[data-r="${r}"]`);if(R.procs.every(p=>done.has(p))){el.classList.add('done');el.classList.remove('pulse')}}}
+function gameOver(){showOver(`<h2>🚨 Code blue!</h2><p>The patient's stability hit zero. Every wrong call teaches something, though.</p><p>Score: <b>${score}</b></p><button class="btn primary" onclick="resetGame()">Start a new shift</button>`);say('Code blue. The patient crashed. Start a new shift.')}
+function showOver(h){$('#overCard').innerHTML=h;$('#over').classList.add('show')}
+function resetGame(){$('#over').classList.remove('show');score=0;addScore(0);done.clear();setStab(100);document.querySelectorAll('.hot').forEach(h=>{h.classList.remove('done');h.classList.add('pulse')});home()}
+window.resetGame=resetGame;
+
+// ---------- steady hands ----------
+const PATHS={
+  iv:{w:46,col:'#7a1f2e',wall:'#c84a5a',bg:'#f1c7a3',pts:[[60,400],[200,380],[300,300],[420,280],[520,200],[640,170],[740,110]]},
+  tube:{w:58,col:'#3a1a22',wall:'#e08a9a',bg:'#b85a66',pts:[[400,40],[380,120],[430,200],[390,280],[400,360],[400,460]]},
+  appendix:{w:50,col:'#2b2b38',wall:'#e8b04a',bg:'#d98a7a',pts:[[100,420],[180,300],[320,330],[420,200],[560,250],[640,120],[720,70]]},
+};
+function steady(kind){
+  const cv=$('#cv'),x=cv.getContext('2d'),P=PATHS[kind],msg=$('#stMsg');
+  let active=false,best=0,tip=null,hits=0,won=false;
+  const segDist=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy)));const qx=a[0]+t*dx,qy=a[1]+t*dy;return [Math.hypot(p[0]-qx,p[1]-qy),t]};
+  function nearest(p){let bd=1e9,prog=0,acc=0,len=0;const L=[];for(let i=0;i<P.pts.length-1;i++){const l=Math.hypot(P.pts[i+1][0]-P.pts[i][0],P.pts[i+1][1]-P.pts[i][1]);L.push(l);len+=l}
+    for(let i=0;i<P.pts.length-1;i++){const [d,t]=segDist(p,P.pts[i],P.pts[i+1]);if(d<bd){bd=d;prog=(acc+t*L[i])/len}acc+=L[i]}return [bd,prog]}
+  function draw(flashRed){
+    x.fillStyle=P.bg;x.fillRect(0,0,800,500);
+    x.lineCap=x.lineJoin='round';
+    x.strokeStyle=flashRed?'#ff3030':P.wall;x.lineWidth=P.w+10;path();x.stroke();
+    x.strokeStyle=P.col;x.lineWidth=P.w;path();x.stroke();
+    if(kind==='tube'){x.fillStyle='#f4d6dc';[[300,330],[500,330]].forEach(([cx,cy],i)=>{x.beginPath();x.ellipse(cx+(i?-40:40),cy,50,18,i?-.5:.5,0,7);x.fill()})}
+    const s=P.pts[0],e=P.pts[P.pts.length-1];
+    x.fillStyle='#38d0a8';x.beginPath();x.arc(s[0],s[1],16,0,7);x.fill();
+    x.fillStyle='#ffd166';x.fillRect(e[0]-4,e[1]-36,6,40);x.beginPath();x.moveTo(e[0]+2,e[1]-36);x.lineTo(e[0]+34,e[1]-26);x.lineTo(e[0]+2,e[1]-16);x.fill();
+    if(tip){x.fillStyle='#e9f1f4';x.strokeStyle='#333';x.lineWidth=2;x.beginPath();x.arc(tip[0],tip[1],8,0,7);x.fill();x.stroke()}
+    x.fillStyle='rgba(0,0,0,.35)';x.fillRect(16,16,220,18);x.fillStyle='#38d0a8';x.fillRect(16,16,220*best,18);
+  }
+  function path(){x.beginPath();P.pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p))}
+  const pos=ev=>{const r=cv.getBoundingClientRect();return [(ev.clientX-r.left)*800/r.width,(ev.clientY-r.top)*500/r.height]};
+  cv.onpointerdown=ev=>{if(won)return;const p=pos(ev),s=P.pts[0];if(Math.hypot(p[0]-s[0],p[1]-s[1])<34){active=true;best=0;tip=p;cv.setPointerCapture(ev.pointerId);msg.textContent='Steady… keep inside the walls.';draw()}};
+  cv.onpointermove=ev=>{if(!active)return;const p=pos(ev);tip=p;const [d,prog]=nearest(p);
+    if(d>P.w/2-6){active=false;hits++;buzz();setStab(stab-5);firstTry=false;msg.textContent='BZZT! You touched the wall. Back to the green dot.';tip=null;best=0;draw(true);setTimeout(()=>draw(),250);return}
+    if(prog>best&&prog-best<.2)best=prog;
+    if(best>.97){active=false;won=true;ding();addScore(hits?80:200);msg.innerHTML=hits?`Done, after ${hits} buzz${hits>1?'es':''}. +80`:'Flawless! +200';say(hits?'Done.':'Flawless.');
+      const r=document.createElement('div');r.className='row';r.innerHTML='<button class="btn primary">Next →</button>';msg.parentNode.after(r);r.firstChild.onclick=()=>{stepIx++;render(false)}}
+    draw()};
+  cv.onpointerup=cv.onpointercancel=()=>{if(active&&!won){active=false;msg.textContent='You let go. Start again from the green dot.';tip=null;best=0;draw()}};
+  draw();
+}
+
+document.querySelectorAll('.hot').forEach(h=>h.addEventListener('click',()=>region(h.dataset.r)));
+setStab(100); home();
+</script>
+</body>
+</html>
