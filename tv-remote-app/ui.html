@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TV Remote</title>
+<style>
+:root{--bg:#111417;--panel:#1b2025;--key:#262d33;--key2:#2f373e;--ink:#f1f4f2;--muted:#9aa6a1;--ok:#3fbf7f;--warn:#e0a458;--red:#c8453c;--purple:#6c3fc0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:18px/1.3 system-ui,Roboto,sans-serif}
+body{display:flex;flex-direction:column;padding:clamp(6px,1.5vh,12px) 14px clamp(8px,2vh,16px);gap:clamp(6px,1.4vh,12px);overflow-x:hidden;overflow-y:auto}
+button{font:inherit;color:inherit;border:0;background:var(--key);border-radius:18px;cursor:pointer;touch-action:manipulation;display:flex;align-items:center;justify-content:center;gap:6px}
+button:active,button.hit{background:#46525b;transform:scale(.97)}
+button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.status{display:flex;gap:8px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#555;margin-right:5px;vertical-align:0}
+.dot.on{background:var(--ok)}.dot.wait{background:var(--warn)}
+.gear{width:clamp(42px,6.5vh,52px);height:clamp(42px,6.5vh,52px);border-radius:14px;flex:none}
+.row{display:grid;gap:10px}
+.power{grid-template-columns:1fr 1fr}
+.power button{height:clamp(44px,7.5vh,64px);font-weight:600;font-size:19px}
+.btn-on{background:#1f4d37}.btn-off{background:#5a2420}
+.vol{grid-template-columns:1fr 1fr 1fr}
+.vol button{height:clamp(44px,7.5vh,70px);font-size:20px;font-weight:600}
+.pad{position:relative;flex:none;width:min(78vw,340px,34vh);aspect-ratio:1;margin:0 auto;border-radius:50%;background:var(--panel)}
+.pad button{position:absolute;background:transparent;border-radius:0}
+.pad button:active,.pad button.hit{background:#ffffff14}
+.pad .up{left:30%;top:0;width:40%;height:30%;border-radius:50% 50% 0 0}
+.pad .down{left:30%;bottom:0;width:40%;height:30%;border-radius:0 0 50% 50%}
+.pad .left{left:0;top:30%;width:30%;height:40%;border-radius:50% 0 0 50%}
+.pad .right{right:0;top:30%;width:30%;height:40%;border-radius:0 50% 50% 0}
+.pad .ok{left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:var(--purple);font-weight:700;font-size:24px}
+.pad .ok:active,.pad .ok.hit{background:#8a5ae0}
+.pad svg{width:38px;height:38px}
+.nav{grid-template-columns:1fr 1fr}
+.nav button{height:clamp(42px,7vh,62px);font-size:19px;font-weight:600}
+.media{grid-template-columns:1fr 1fr 1fr}
+.media button{height:clamp(42px,7vh,62px)}
+.apps{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;flex:none;touch-action:pan-x}
+.apps button{flex:none;height:clamp(42px,6.5vh,54px);padding:0 18px;font-size:16px;background:var(--key2);white-space:nowrap}
+.apps:empty{display:none}
+.spacer{flex:1}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000c;color:#fff;padding:12px 18px;border-radius:12px;font-size:16px;max-width:90vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+#banner{display:none;background:#4a3514;border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.35;flex:none}
+#banner.show{display:block}
+/* settings */
+#settings{position:fixed;inset:0;background:var(--bg);padding:18px;display:none;flex-direction:column;gap:14px;overflow:auto}
+#settings.open{display:flex}
+#settings>*{flex-shrink:0}
+#settings h2{margin:0;font-size:24px}
+#settings p{margin:0;color:var(--muted);font-size:16px}
+#settings label{display:grid;gap:6px;font-size:15px;color:var(--muted)}
+#settings input{font:inherit;padding:14px;border-radius:12px;border:1px solid #3a444c;background:#0b0e10;color:var(--ink)}
+#settings .big{height:60px;font-size:19px;font-weight:600;background:var(--purple)}
+#settings .plain{height:54px;background:var(--key)}
+#found{display:grid;gap:8px}
+#found div{background:var(--panel);border-radius:12px;padding:12px;font-size:15px}
+.help{background:var(--panel);border-radius:12px;padding:14px;font-size:15px;color:var(--muted);line-height:1.45}
+.help b{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="status">
+    <span><span class="dot" id="dotTv"></span>TV</span>
+    <span><span class="dot" id="dotRoku"></span>Roku</span>
+  </div>
+  <button class="gear" id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
+
+<div id="banner"></div>
+
+<div class="row power">
+  <button class="btn-on" data-act="on">Turn on</button>
+  <button class="btn-off" data-act="off">Turn off</button>
+</div>
+
+<div class="row vol">
+  <button data-act="voldown" data-repeat>Vol −</button>
+  <button data-act="mute">Mute</button>
+  <button data-act="volup" data-repeat>Vol +</button>
+</div>
+
+<div class="pad">
+  <button class="up" data-roku="Up" data-repeat aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button class="left" data-roku="Left" data-repeat aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button class="ok" data-roku="Select">OK</button>
+  <button class="right" data-roku="Right" data-repeat aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="down" data-roku="Down" data-repeat aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
+
+<div class="row nav">
+  <button data-roku="Back"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Back</button>
+  <button data-roku="Home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
+</div>
+
+<div class="row media">
+  <button data-roku="Rev" aria-label="Rewind"><svg viewBox="0 0 24 24"><path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z" fill="currentColor" stroke="none"/></svg></button>
+  <button data-roku="Play" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7z" fill="currentColor" stroke="none"/><path d="M16 5v14M20 5v14"/></svg></button>
+  <button data-roku="Fwd" aria-label="Fast forward"><svg viewBox="0 0 24 24"><path d="M13 6l7 6-7 6zM4 6l7 6-7 6z" fill="currentColor" stroke="none"/></svg></button>
+</div>
+
+<div class="apps" id="apps"></div>
+<div class="spacer"></div>
+
+<div id="settings">
+  <h2>Setup</h2>
+  <p>The phone must be on the home Wi-Fi. Tap <b>Find TV and Roku</b>.</p>
+  <button class="big" id="find">Find TV and Roku</button>
+  <div id="found"></div>
+  <label>Samsung TV address<input id="tvIp" inputmode="decimal" placeholder="e.g. 192.168.1.20"></label>
+  <label>Roku address<input id="rokuIp" inputmode="decimal" placeholder="e.g. 192.168.1.30"></label>
+  <button class="plain" id="save">Save and close</button>
+  <div class="help">
+    <b>First time only:</b><br>
+    • When the TV shows <b>“Allow” / “Deny”</b> for this phone, choose <b>Allow</b> with the regular remote.<br>
+    • If the Roku doesn't respond: on the Roku go to <b>Settings → System → Advanced system settings → Control by mobile apps → Network access</b> and pick <b>Default</b>.<br>
+    • <b>Turn on</b> wakes the TV through the Roku. If it doesn't, turn on <b>Anynet+ (HDMI-CEC)</b> in the TV's settings (General → External Device Manager).
+  </div>
+  <p>When something can’t connect, this app sends Drew a short note about the connection. It never notes what you watch.</p>
+  <p id="ver"></p>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+var store = {
+  get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+// Dad's house: the Roku on his TV is the 3820R2, serial X02500LX1U18 (192.168.1.105 on 2026-11-27).
+// The app finds it by serial number, so it still works if the router hands out a new address.
+var HOME_ROKU_SERIAL = 'X02500LX1U18', HOME_ROKU_IP = '192.168.1.105';
+var HOME_TV_IP = '192.168.1.142';   // Drew 12-26; was .129 on 11-28, so it moves
+var cfg = { tv: store.get('tv') || HOME_TV_IP, roku: store.get('roku') || HOME_ROKU_IP };
+var hasNative = !!window.Native;
+var UI = 5;   // raise on every release; MainActivity reads this line
+
+/* ---------- diagnostics log: connection problems only, never what is being watched ---------- */
+var LOG_URL = 'https://igaulapupbtdcqqjobhs.supabase.co/rest/v1/rpc/dadremote_push', LOG_KEY = 'sb_publishable_7yi3BNg-J-K5nralw5JSww_c71Pge6e';
+var logQ = []; try { logQ = JSON.parse(store.get('logq') || '[]'); } catch (e) {}
+var device = store.get('device'); if (!device) { device = Math.random().toString(36).slice(2, 10); store.set('device', device); }
+var counts = { ok: 0, fail: 0, slow: 0 }, logBusy = false, logT = null;
+function net() { if (!hasNative || !Native.netInfo) return {}; try { return JSON.parse(Native.netInfo()); } catch (e) { return {}; } }
+function log(ev, d) {
+  logQ.push({ t: Date.now(), ev: ev, d: d || {} });
+  if (logQ.length > 300) logQ = logQ.slice(-300);
+  store.set('logq', JSON.stringify(logQ));
+  clearTimeout(logT); logT = setTimeout(logFlush, 4000);
+}
+function logCounts() { if (counts.ok || counts.fail) { var c = counts; counts = { ok: 0, fail: 0, slow: 0 }; log('presses', c); } }
+function logFlush() {
+  if (logBusy || !logQ.length || !hasNative || !Native.postJson) return;
+  logBusy = true;
+  var batch = logQ.slice(0, 80), last = batch[batch.length - 1], id = 'r' + (++seq), n = net();
+  pending[id] = function (r) {
+    logBusy = false;
+    if (!r.ok) return;                       // kept on the phone, sent next time
+    var i = logQ.indexOf(last); logQ = i >= 0 ? logQ.slice(i + 1) : logQ;
+    store.set('logq', JSON.stringify(logQ));
+    if (logQ.length) logFlush();
+  };
+  Native.postJson(id, LOG_URL, LOG_KEY, JSON.stringify({ p_device: device, p_model: n.model || '', p_app: String(n.native || ''), p_ui: UI, p_events: batch }));
+}
+
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function buzz() { try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} }
+
+/* ---------- native bridge ---------- */
+var pending = {}, seq = 0;
+window.onNative = function (r) { var cb = pending[r.id]; delete pending[r.id]; if (cb) cb(r); };
+function request(method, url, cb) {
+  var id = 'r' + (++seq); pending[id] = cb || function () {};
+  if (hasNative) Native.request(id, method, url);
+  else fetch(url, { method: method, mode: 'no-cors' }).then(function () { onNative({ id: id, ok: true, body: '' }); })
+       .catch(function (e) { onNative({ id: id, ok: false, error: String(e) }); });
+}
+
+/* ---------- Roku (ECP, port 8060) ---------- */
+var rokuOk = false;
+function setDot(id, state) { var d = $(id); d.className = 'dot' + (state === true ? ' on' : state === 'wait' ? ' wait' : ''); }
+function roku(key, quiet) {
+  if (!cfg.roku) { if (!quiet) toast('Roku not set up yet — tap the gear'); return; }
+  var t0 = Date.now();
+  request('POST', 'http://' + cfg.roku + ':8060/keypress/' + key, function (r) {
+    rokuOk = r.ok; setDot('dotRoku', r.ok); pressed(r, key, Date.now() - t0);
+    if (!r.ok) autoFind();
+    if (!r.ok && !quiet) toast(/403/.test(r.error || '') ? 'Roku says no: turn on “Control by mobile apps” (see gear)' : 'Can’t reach the Roku — looking for it…');
+  });
+}
+function pressed(r, key, ms) {
+  if (r.ok) { counts.ok++; if (ms > 1000) counts.slow++; banner(''); return; }
+  counts.fail++; log('roku_fail', { key: key, err: String(r.error || '').slice(0, 160), ms: ms, roku: cfg.roku, net: net() });
+}
+function rokuLaunch(appId) {
+  var t0 = Date.now();
+  request('POST', 'http://' + cfg.roku + ':8060/launch/' + appId, function (r) { pressed(r, 'app', Date.now() - t0); if (!r.ok) { toast('Can’t reach the Roku — looking for it…'); autoFind(); } });
+}
+function loadApps() {
+  if (!cfg.roku) return;
+  request('GET', 'http://' + cfg.roku + ':8060/query/apps', function (r) {
+    rokuOk = r.ok; setDot('dotRoku', r.ok);
+    if (!r.ok) autoFind();
+    if (!r.ok || !r.body) return;
+    var xml = new DOMParser().parseFromString(r.body, 'text/xml');
+    var box = $('apps'); box.innerHTML = '';
+    var apps = xml.getElementsByTagName('app');
+    for (var i = 0; i < apps.length && i < 12; i++) {
+      var a = apps[i];
+      if (a.getAttribute('type') && a.getAttribute('type') !== 'appl') continue;
+      var b = document.createElement('button');
+      b.textContent = a.textContent; b.dataset.app = a.getAttribute('id');
+      box.appendChild(b);
+    }
+  });
+}
+
+/* ---------- Samsung (WebSocket, port 8001; 2016 Tizen) ---------- */
+var ws = null, wsReady = false, wsQueue = [];
+function tvConnect() {
+  if (!cfg.tv) return;
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  wsReady = false; setDot('dotTv', 'wait');
+  try {
+    ws = new WebSocket('ws://' + cfg.tv + ':8001/api/v2/channels/samsung.remote.control?name=' + btoa('Dad’s Remote'.replace('’', "'")));
+  } catch (e) { setDot('dotTv', false); return; }
+  ws.onmessage = function (ev) {
+    var m = {}; try { m = JSON.parse(ev.data); } catch (e) {}
+    if (m.event === 'ms.channel.connect') {
+      wsReady = true; setDot('dotTv', true);
+      while (wsQueue.length) tvSendNow(wsQueue.shift());
+    } else if (m.event === 'ms.channel.unauthorized') {
+      setDot('dotTv', false); log('tv_unauthorized', { tv: cfg.tv }); toast('The TV blocked this phone. Next time the TV asks, choose Allow with the regular remote.');
+    }
+  };
+  ws.onclose = function () { wsReady = false; setDot('dotTv', false); };
+  ws.onerror = function () { wsReady = false; setDot('dotTv', false); autoFind(); };
+}
+function tvSendNow(key) {
+  ws.send(JSON.stringify({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: key, Option: 'false', TypeOfRemote: 'SendRemoteKey' } }));
+}
+function tv(key, fallback) {
+  if (!cfg.tv) { if (fallback) fallback(); else toast('TV not set up yet — tap the gear'); return; }
+  if (wsReady && ws && ws.readyState === 1) { tvSendNow(key); return; }
+  wsQueue = [key]; tvConnect();
+  setTimeout(function () {
+    if (!wsReady) { wsQueue = []; counts.fail++; log('tv_fail', { key: key, tv: cfg.tv, net: net() }); if (fallback) fallback(); else toast('Can’t reach the TV (is it on?)'); }
+  }, 2500);
+}
+
+/* ---------- actions ---------- */
+var actions = {
+  on: function () { roku('Home'); toast('Waking the TV through the Roku…'); setTimeout(tvConnect, 6000); },
+  off: function () { tv('KEY_POWER', function () { roku('PowerOff', true); toast('Couldn’t reach the TV — looking for it. Try again in 10 seconds.'); autoFind(true); }); },
+  volup: function () { tv('KEY_VOLUP', function () { roku('VolumeUp'); }); },
+  voldown: function () { tv('KEY_VOLDOWN', function () { roku('VolumeDown'); }); },
+  mute: function () { tv('KEY_MUTE', function () { roku('VolumeMute'); }); }
+};
+function fire(el) {
+  buzz();
+  if (el.dataset.roku) roku(el.dataset.roku);
+  else if (el.dataset.act) actions[el.dataset.act]();
+  else if (el.dataset.app) rokuLaunch(el.dataset.app);
+}
+// press-and-hold repeats for arrows and volume
+var holdT = null, holdI = null;
+document.addEventListener('pointerdown', function (e) {
+  var el = e.target.closest('button[data-roku],button[data-act]');
+  if (!el || $('settings').classList.contains('open')) return;
+  el.classList.add('hit'); fire(el);
+  if (el.hasAttribute('data-repeat')) holdT = setTimeout(function () { holdI = setInterval(function () { fire(el); }, 220); }, 500);
+});
+$('apps').addEventListener('click', function (e) {
+  var el = e.target.closest('button[data-app]');
+  if (el && !$('settings').classList.contains('open')) fire(el);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) {
+  document.addEventListener(t, function () {
+    clearTimeout(holdT); clearInterval(holdI);
+    var h = document.querySelectorAll('.hit'); for (var i = 0; i < h.length; i++) h[i].classList.remove('hit');
+  });
+});
+
+/* ---------- settings ---------- */
+function openSettings() { $('tvIp').value = cfg.tv; $('rokuIp').value = cfg.roku; $('settings').classList.add('open'); }
+function closeSettings() { $('settings').classList.remove('open'); }
+window.onAndroidBack = function () { if ($('settings').classList.contains('open')) { closeSettings(); return true; } return false; };
+$('openSettings').onclick = openSettings;
+$('save').onclick = function () {
+  cfg.tv = $('tvIp').value.trim(); cfg.roku = $('rokuIp').value.trim();
+  store.set('tv', cfg.tv); store.set('roku', cfg.roku);
+  closeSettings(); if (ws) try { ws.close(); } catch (e) {} ws = null; start();
+};
+$('find').onclick = function () {
+  if (!hasNative) { toast('Finding devices only works in the installed app'); return; }
+  if (autoBusy) { toast('Already searching, try again in a few seconds'); return; }
+  $('find').textContent = 'Searching…'; $('find').disabled = true; $('found').innerHTML = '';
+  Native.discover();
+};
+/* ---------- automatic setup: find Dad's Roku (by serial) and the Samsung without anyone touching the gear ---------- */
+var autoBusy = false, autoLast = 0, HOME_TV_MAC = 'cc:b1:1a:17:b1:14';
+function autoFind(force) {
+  if (!hasNative || autoBusy || (!force && Date.now() - autoLast < 15000)) return;
+  autoBusy = true; autoLast = Date.now(); Native.discover();
+}
+function probe(list, ms, cb) {
+  if (!Native.probe) { cb([]); return; }
+  var id = 'r' + (++seq);
+  pending[id] = function (r) { var o = []; try { o = JSON.parse(r.body || '[]'); } catch (e) {} cb(o); };
+  Native.probe(id, JSON.stringify(list), ms);
+}
+// The broadcast search only covers the network the phone is on. Dad's house has two (AT&T 192.168.1.x and
+// Orbi 10.0.0.x), so also knock on every address of both. ident() then proves which box is really his.
+// Roku first on every network, then the TV; onPart fires the moment either turns up.
+function sweep(have, onPart, cb) {
+  var n = net(), own = (n.ip || '').split('.').slice(0, 3).join('.'), nets = [], steps = [];
+  [own, '192.168.1', '10.0.0'].forEach(function (p) { if (p && p !== '0.0.0' && nets.indexOf(p) < 0) nets.push(p); });
+  if (!n.wifi) { cb(have); return; }
+  nets.forEach(function (p) { steps.push([p, 8060, 'roku']); }); nets.forEach(function (p) { steps.push([p, 8001, 'tv']); });
+  (function next() {
+    var s = steps.shift(); if (!s) { cb(have); return; }
+    if (have[s[2]]) { next(); return; }
+    var l = []; for (var h = 1; h < 255; h++) l.push(s[0] + '.' + h + ':' + s[1]);
+    probe(l, 700, function (o) {
+      ident(uniq(o.map(function (x) { return x.split(':')[0]; })), function (f) {
+        ['roku', 'tv', 'tvOther'].forEach(function (k) { have[k] = have[k] || f[k]; });
+        onPart(have); next();
+      });
+    });
+  })();
+}
+function ident(ips, cb) {   // {roku: ip, tv: ip} for Dad's own two boxes
+  var out = { roku: '', tv: '', tvOther: '' }, left = ips.length * 2;
+  if (!left) { cb(out); return; }
+  function one() { if (--left === 0) cb(out); }
+  ips.forEach(function (ip) {
+    request('GET', 'http://' + ip + ':8060/query/device-info', function (r) { if (r.ok && (r.body || '').indexOf(HOME_ROKU_SERIAL) >= 0) out.roku = ip; one(); });
+    request('GET', 'http://' + ip + ':8001/api/v2/', function (r) {
+      var b = (r.ok && r.body || '').toLowerCase();
+      if (b.indexOf(HOME_TV_MAC) >= 0) out.tv = ip; else if (/samsung|tizen/.test(b)) out.tvOther = ip;
+      one();
+    });
+  });
+}
+function uniq(l) { return l.filter(function (x, i) { return x && l.indexOf(x) === i; }); }
+function locate(list, onPart, cb) {
+  ident(uniq(list.map(function (d) { return d.ip; }).concat([cfg.roku, cfg.tv])), function (a) {
+    onPart(a);
+    if (a.roku && a.tv) { cb(a, false); return; }
+    sweep(a, onPart, function (f) { cb(f, true); });
+  });
+}
+function applyFound(f) {
+  var tvIp = f.tv || f.tvOther;
+  if (tvIp && tvIp !== cfg.tv) { cfg.tv = tvIp; store.set('tv', tvIp); if (ws) try { ws.close(); } catch (e) {} ws = null; tvConnect(); }
+  if (f.roku && (f.roku !== cfg.roku || !rokuOk)) { cfg.roku = f.roku; store.set('roku', f.roku); rokuOk = true; toast('Found the Roku. Try again.'); loadApps(); }
+  if (f.roku) banner('');
+}
+function autoApply(list) {
+  var t0 = Date.now(), was = { roku: cfg.roku, tv: cfg.tv }, rokuMs = 0;
+  locate(list, function (f) { if (f.roku && !rokuMs) rokuMs = Date.now() - t0; applyFound(f); }, function (f, swept) {
+    var n = net();
+    log('find', { roku: f.roku, tv: f.tv, tvOther: f.tvOther, oldRoku: was.roku, oldTv: was.tv, swept: swept, rokuMs: rokuMs, ms: Date.now() - t0, net: n });
+    autoBusy = false;
+    if (!f.roku) explain(n);
+  });
+}
+function banner(t) { var b = $('banner'); b.textContent = t; b.classList.toggle('show', !!t); }
+function explain(n) {
+  if (!n.wifi) banner('This phone isn’t on Wi-Fi. Connect it to the home Wi-Fi, then try again.');
+  else if (/^10\.0\.0\./.test(n.ip || '')) banner('Can’t find the Roku. This phone is on the Orbi’s Wi-Fi. Go near the AT&T box and turn the phone’s Wi-Fi off and on, then try again.');
+  else banner('Can’t find the Roku. Check that it’s plugged in. It may also have moved to the Orbi’s Wi-Fi.');
+}
+window.onDiscovered = function (list) {
+  if (autoBusy) { autoApply(list); return; }
+  locate(list, function () {}, function (f) { log('find_by_hand', { found: f, net: net() }); showFound(list, f); });
+};
+function showFound(list, f0) {
+  $('find').textContent = 'Find TV and Roku'; $('find').disabled = false;
+  var rk = null, sm = null;
+  list.forEach(function (d) {
+    var all = ((d.st || '') + (d.server || '') + (d.location || '')).toLowerCase();
+    if (!rk && (all.indexOf('roku') >= 0 || /:8060\//.test(d.location || ''))) rk = d;
+    if (!sm && d.samsungName) sm = d;
+  });
+  if (f0.roku) rk = { ip: f0.roku };
+  if (f0.tv || (!sm && f0.tvOther)) sm = { ip: f0.tv || f0.tvOther, samsungName: sm && sm.ip === f0.tv ? sm.samsungName : 'Samsung' };
+  var f = $('found');
+  f.innerHTML = '';
+  function line(t) { var x = document.createElement('div'); x.textContent = t; f.appendChild(x); }
+  if (sm) { $('tvIp').value = sm.ip; line('TV found: ' + sm.samsungName + ' (' + sm.ip + ')'); } else line('No Samsung TV found. Is the TV on?');
+  if (rk) { $('rokuIp').value = rk.ip; line('Roku found (' + rk.ip + ')'); } else line('No Roku found. Is it plugged in?');
+  if (sm || rk) line('Tap “Save and close”.');
+};
+
+function start() {
+  setDot('dotTv', false); setDot('dotRoku', false);
+  if (!cfg.tv && !cfg.roku) { openSettings(); return; }
+  loadApps(); tvConnect();
+  if (!cfg.tv) setTimeout(autoFind, 1500);
+}
+var awaySince = 0;
+window.onPauseApp = function () { awaySince = Date.now(); logCounts(); logFlush(); };
+window.onResumeApp = function () {
+  log('open', { net: net(), away: awaySince ? Math.round((Date.now() - awaySince) / 1000) : 0 });
+  // After a while in a pocket the TV connection can look open while being dead, so start a fresh one.
+  if (ws && Date.now() - awaySince > 20000) { ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch (e) {} ws = null; wsReady = false; }
+  if (cfg.tv && !(ws && ws.readyState === 1)) tvConnect(); if (cfg.roku) loadApps(); };
+var lastIp = net().ip;
+setInterval(function () { if (document.hidden) return; var n = net(); if (n.ip !== lastIp) { log('net_change', { from: lastIp, net: n }); lastIp = n.ip; } }, 10000);
+$('ver').textContent = 'Version ' + (net().native ? '1.4' : '') + ' · page ' + UI;
+log('start', { net: net(), roku: cfg.roku, tv: cfg.tv });
+start();
+if (hasNative && Native.uiReady) Native.uiReady();
+</script>
+</body>
+</html>
