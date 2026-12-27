@@ -579,7 +579,7 @@
   // ⚠️ _v / weight_hume for the same reason as the header block above: this chart draws a 7-day
   // moving average, and a scale change inside it would bend the trend line he reads.
   Promise.all([
-    sb.from('workout_bodyweight_v').select('log_date,weight:weight_hume,note').order('log_date', { ascending: true }).limit(120),
+    sb.from('workout_bodyweight_v').select('log_date,weight:weight_hume,note').order('log_date', { ascending: false }).limit(1000), // newest first: ascending + limit silently dropped the NEWEST rows once past the cap (2026-12-27)
     sb.from('workout_settings').select('key,value').in('key', ['cut_start_date'])
   ])
     .then(function (both) {
@@ -588,7 +588,7 @@
       var cutStart = cutRow ? dstr2ms(cutRow.value) : null;
       var wrap = document.getElementById('chart-bw');
       if (res.error || !res.data) { wrap.innerHTML = '<div class="chart-empty">Couldn\'t load.</div>'; return; }
-      var morn = res.data.filter(function (r) { return !/evening|before bed/i.test(r.note || ''); })
+      var morn = res.data.slice().reverse().filter(function (r) { return !/evening|before bed/i.test(r.note || ''); })
         .map(function (r) { return { t: dstr2ms(r.log_date), y: Number(r.weight) }; });
       if (morn.length < 2) { wrap.innerHTML = '<div class="chart-empty">Need a couple more morning weigh-ins to draw the trend.</div>'; return; }
       var bands = null;
