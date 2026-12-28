@@ -60,15 +60,34 @@
 
   function intro() {
     var did = logs.some(function (l) { return l.date === today(); });
-    var r = logs.find(function (l) { return l.reply; });
     main.innerHTML = '<h1>Strength Routine</h1><p>Twice a week, with at least a day in between. Walk around or do a little Tai Chi first to warm up.</p>' +
       (did ? '<div class="card"><b>You’ve already done today’s routine.</b> Nice work. Nothing more to do today.</div>' : '') +
-      (r ? '<div class="reply"><b>Latest answer to your notes:</b> <span class="note">' + esc(r.reply) + '</span></div>' : '') +
+      logs.filter(function (l) { return l.reply && !l.reply_seen; }).map(answer).join('') +
       '<div class="warn"><b>Every time:</b><ul><li>Keep your back long. No rounding forward or hard twisting.</li><li>Nothing overhead.</li>' +
       '<li>Stop a move if it causes sharp pain.</li><li>Stop altogether for chest pain, dizziness, or unusual breathlessness, and get help if it doesn’t pass quickly.</li></ul></div>' +
       '<p>There are ' + program.length + ' exercises. Do both rounds of one, resting between, then go on to the next.</p>' +
       '<div class="row nav"><button class="go" id="start">' + (did ? 'Look through it anyway' : 'Start') + '</button></div>';
     on('start', function () { go(1); });
+    document.querySelectorAll('[data-seen]').forEach(function (b) { b.onclick = function () { gotIt(b); }; });
+  }
+
+  // An answer to one of her notes: shows what she asked, and stays until she taps "Got it". History keeps both.
+  function answer(l) {
+    var asked = [l.hurt_note, l.note].filter(Boolean).join('\n');
+    return '<div class="card"><h3>An answer for you</h3>' +
+      (asked ? '<p class="soft">On ' + nice(l.date) + ' you wrote:</p><p class="note">“' + esc(asked) + '”</p>' : '') +
+      '<div class="reply note">' + esc(l.reply) + '</div><div class="ackmsg" role="status"></div>' +
+      '<div class="row" style="margin-top:14px"><button class="go" data-seen="' + esc(l.id) + '">Got it</button></div></div>';
+  }
+  function gotIt(b) {
+    var card = b.closest('.card'); b.disabled = true; b.textContent = 'Saving…';
+    rpc('strength_seen', { p_id: b.dataset.seen }).then(function () {
+      logs.forEach(function (l) { if (l.id === b.dataset.seen) l.reply_seen = true; });
+      card.innerHTML = '<p role="status">Thanks! You can find this again under History.</p>';
+    }).catch(function () {
+      b.disabled = false; b.textContent = 'Got it';
+      card.querySelector('.ackmsg').innerHTML = '<div class="warn">That didn’t save. Check the internet connection and tap it again.</div>';
+    });
   }
 
   function exercise(p) {
