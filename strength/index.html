@@ -18,7 +18,25 @@ main{max-width:760px;margin:0 auto;padding:6px 18px 60px}
 button{font:inherit;color:inherit;border:2px solid var(--line);background:var(--card);border-radius:14px;min-height:60px;padding:10px 20px;cursor:pointer;touch-action:manipulation}
 button:focus-visible,textarea:focus-visible{outline:4px solid #e0a83f;outline-offset:2px}
 button.on,button.go{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}
-header button{flex:1;max-width:240px}
+header button{flex:1;max-width:240px;position:relative;padding:10px 8px}
+.badge{position:absolute;top:-9px;right:-7px;background:#c62f2f;color:#fff;border-radius:20px;min-width:34px;height:34px;line-height:34px;font-size:20px;font-weight:700;padding:0 8px}
+body.chat main{min-height:calc(100vh - 90px);min-height:calc(100dvh - 90px);display:flex;flex-direction:column;padding-bottom:0}
+.who{text-align:center;padding:2px 0 10px;border-bottom:2px solid var(--line)}
+.who h1{font-size:24px;margin:0}
+.who div{font-size:18px;color:var(--soft)}
+.chain{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 0 18px}
+.day{text-align:center;color:var(--soft);font-size:18px;margin:6px 0 0}
+.b{max-width:80%;padding:13px 18px;border-radius:22px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--go);color:#fff;border-bottom-right-radius:6px}
+.tr{align-self:flex-start;background:#fff;border:2px solid var(--line);border-bottom-left-radius:6px}
+.from{align-self:flex-end;font-size:17px;color:var(--soft);margin:0 6px -4px}
+.from.l{align-self:flex-start}
+.dots{letter-spacing:5px;font-size:30px;line-height:1;color:var(--soft)}
+.write{position:sticky;bottom:0;background:var(--bg);padding:10px 0 max(14px,env(safe-area-inset-bottom))}
+.write>div{display:flex;gap:12px;align-items:flex-end}
+.write textarea{min-height:64px;height:64px;max-height:220px;flex:1;resize:none}
+.write .warn{margin:0 0 10px;display:block}
+.fine{font-size:17px;color:var(--soft);margin:10px 0 0;text-align:center}
 h1{font-size:34px;line-height:1.15;margin:8px 0}
 h2{font-size:25px;margin:26px 0 10px}
 p{margin:8px 0}
@@ -46,9 +64,9 @@ textarea{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid 
 </style>
 </head>
 <body>
-<header><button id="tab-today">Today</button><button id="tab-history">History</button></header>
+<header><button id="tab-today">Today</button><button id="tab-messages">Messages</button><button id="tab-history">History</button></header>
 <main id="main" aria-live="polite"><p>Loading…</p></main>
-<script src="figures.js"></script>
-<script src="app.js"></script>
+<script src="figures.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
