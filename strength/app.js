@@ -95,7 +95,7 @@
   function messages() {
     main.innerHTML = '<div class="who"><h1>Claude</h1><div>Your AI strength coach</div></div><div class="chain" id="chain"></div>' +
       '<div class="write"><div id="msg" role="status" style="display:block"></div><div><textarea id="say" maxlength="2000" aria-label="Write a message" placeholder="Write a message"></textarea><button class="go" id="send">Send</button></div>' +
-      '<p class="fine">Claude is an AI, not a doctor. For chest pain, a fall, or pain that worries you, call your doctor or 911.</p></div>';
+      '<p class="fine">Claude is an AI, not a doctor. In an emergency, call 911.</p></div>';
     var t = document.getElementById('say'); t.value = unsent.body;
     function grow() { t.style.height = '64px'; if (t.scrollHeight > 66) t.style.height = Math.min(220, t.scrollHeight + 4) + 'px'; }
     t.oninput = function () { unsent = { id: uuid(), body: t.value }; put(UNSENT, JSON.stringify(unsent)); grow(); }; grow();
@@ -199,14 +199,11 @@
   function finish() {
     function pick(name, val, label) { return '<button data-n="' + name + '" data-v="' + val + '" aria-pressed="' + (String(draft[name]) === val) + '" class="' + (String(draft[name]) === val ? 'on' : '') + '">' + label + '</button>'; }
     main.innerHTML = '<h1>All done!</h1><h2>How did it feel?</h2><div class="row">' + pick('feel', 'easy', 'Easy') + pick('feel', 'right', 'About right') + pick('feel', 'hard', 'Hard') + '</div>' +
-      '<h2>Did anything hurt?</h2><div class="row">' + pick('hurt', 'false', 'No') + pick('hurt', 'true', 'Yes') + '</div>' +
-      '<div id="where"><h2><label for="hurt_note">Where, and during which exercise?</label></h2><textarea id="hurt_note" maxlength="2000"></textarea></div>' +
-      '<h2><label for="note">Notes or questions</label></h2><p class="soft">Claude, an AI coach, reads these and answers under Messages, usually within a few minutes. It can make small changes to the routine. It isn’t a doctor, so for chest pain, a fall, or pain that worries you, call your doctor or 911 instead of waiting.</p><textarea id="note" maxlength="4000"></textarea>' +
+      '<h2><label for="note">Notes or questions</label></h2><p class="soft">Claude, an AI coach, reads these and answers under Messages, usually within a few minutes. It can make small changes to the routine.</p><textarea id="note" maxlength="4000"></textarea>' +
       '<div id="msg" role="status"></div><div class="row nav"><button id="back">Back</button><button class="go" id="submit">Submit</button></div>';
-    ['hurt_note', 'note'].forEach(function (id) { var t = document.getElementById(id); t.value = draft[id] || ''; t.oninput = function () { draft[id] = t.value; keep(); }; });
-    var where = document.getElementById('where'); where.hidden = draft.hurt !== true;
+    ['note'].forEach(function (id) { var t = document.getElementById(id); t.value = draft[id] || ''; t.oninput = function () { draft[id] = t.value; keep(); }; });
     document.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () {
-      draft[b.dataset.n] = b.dataset.n === 'hurt' ? b.dataset.v === 'true' : b.dataset.v; keep(); where.hidden = draft.hurt !== true;
+      draft[b.dataset.n] = b.dataset.v; keep();
       document.querySelectorAll('[data-n="' + b.dataset.n + '"]').forEach(function (x) { x.className = x === b ? 'on' : ''; x.setAttribute('aria-pressed', x === b); }); }; });
     on('back', function () { go(step - 1); }); on('submit', submit);
   }
