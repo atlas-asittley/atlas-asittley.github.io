@@ -95,7 +95,7 @@
   function messages() {
     main.innerHTML = '<div class="who"><h1>Claude</h1><div>Your AI strength coach</div></div><div class="chain" id="chain"></div>' +
       '<div class="write"><div id="msg" role="status" style="display:block"></div><div><textarea id="say" maxlength="2000" aria-label="Write a message" placeholder="Write a message"></textarea><button class="go" id="send">Send</button></div>' +
-      '<p class="fine">Claude is an AI, not a doctor. In an emergency, call 911.</p></div>';
+      '<p class="fine">Claude is an AI, not a doctor, and nobody watches these messages live. In an emergency, call 911.</p></div>';
     var t = document.getElementById('say'); t.value = unsent.body;
     function grow() { t.style.height = '64px'; if (t.scrollHeight > 66) t.style.height = Math.min(220, t.scrollHeight + 4) + 'px'; }
     t.oninput = function () { unsent = { id: uuid(), body: t.value }; put(UNSENT, JSON.stringify(unsent)); grow(); }; grow();
@@ -117,10 +117,7 @@
       if (m.from === 'drew') h += '<div class="from l">Drew</div>';
       h += '<div class="b ' + (m.from === 'her' ? 'me' : 'tr') + '">' + esc(m.body) + '</div>';
     });
-    // "Writing" only while that is likely true. After three minutes, say it may take longer.
-    if (open.length) h += Date.now() - Date.parse(open[open.length - 1].at) < 180000
-      ? '<div class="from">Sent</div><div class="b tr dots" aria-hidden="true">●●●</div><div class="from l">Claude is writing…</div>'
-      : '<div class="from">Sent</div><p class="soft">Your message is saved. The answer is taking longer than usual and will show up here.</p>';
+    if (open.length) h += '<div class="from">Sent</div><p class="soft">Claude checks messages about once an hour, from 8 in the morning to 9 at night. Your answer will show up here.</p>';
     if (h !== drawn) {
       var low = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 160;
       el.innerHTML = drawn = h; if (jump || low) window.scrollTo(0, document.documentElement.scrollHeight);
@@ -139,12 +136,8 @@
       else if (unread().length !== before) { var n = document.getElementById('news'); if (n) { n.innerHTML = news(); wireNews(); } }
     }).catch(function () {}).finally(function () { polling = false; });
   }
-  // Every 4 seconds while an answer is being written, otherwise now and then.
-  setInterval(function () {
-    if (!draft || document.hidden) return;
-    var wait = chat.some(function (m) { return m.from === 'her' && !m.handled && Date.now() - Date.parse(m.at) < 600000; });
-    if (Date.now() - polled >= (tab === 'messages' ? (wait ? 4000 : 20000) : (wait ? 15000 : 60000))) refresh();
-  }, 1000);
+  // Answers come hourly, so a look now and then is plenty.
+  setInterval(function () { if (draft && !document.hidden && Date.now() - polled >= (tab === 'messages' ? 20000 : 60000)) refresh(); }, 1000);
   function send() {
     var t = document.getElementById('say'), b = document.getElementById('send'), msg = document.getElementById('msg'), it = { id: unsent.id, body: t.value.trim() };
     if (sending || !it.body) return;
@@ -199,7 +192,7 @@
   function finish() {
     function pick(name, val, label) { return '<button data-n="' + name + '" data-v="' + val + '" aria-pressed="' + (String(draft[name]) === val) + '" class="' + (String(draft[name]) === val ? 'on' : '') + '">' + label + '</button>'; }
     main.innerHTML = '<h1>All done!</h1><h2>How did it feel?</h2><div class="row">' + pick('feel', 'easy', 'Easy') + pick('feel', 'right', 'About right') + pick('feel', 'hard', 'Hard') + '</div>' +
-      '<h2><label for="note">Notes or questions</label></h2><p class="soft">Claude, an AI coach, reads these and answers under Messages, usually within a few minutes. It can make small changes to the routine.</p><textarea id="note" maxlength="4000"></textarea>' +
+      '<h2><label for="note">Notes or questions</label></h2><p class="soft">Claude, an AI coach, reads these and answers under Messages. It checks about once an hour during the day. It can make small changes to the routine.</p><textarea id="note" maxlength="4000"></textarea>' +
       '<div id="msg" role="status"></div><div class="row nav"><button id="back">Back</button><button class="go" id="submit">Submit</button></div>';
     ['note'].forEach(function (id) { var t = document.getElementById(id); t.value = draft[id] || ''; t.oninput = function () { draft[id] = t.value; keep(); }; });
     document.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () {
