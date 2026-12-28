@@ -74,7 +74,7 @@
   // An answer to one of her notes: shows what she asked, and stays until she taps "Got it". History keeps both.
   function answer(l) {
     var asked = [l.hurt_note, l.note].filter(Boolean).join('\n');
-    return '<div class="card"><h3>An answer for you</h3>' +
+    return '<div class="card"><h3>An answer from Claude, your AI coach</h3>' +
       (asked ? '<p class="soft">On ' + nice(l.date) + ' you wrote:</p><p class="note">“' + esc(asked) + '”</p>' : '') +
       '<div class="reply note">' + esc(l.reply) + '</div><div class="ackmsg" role="status"></div>' +
       '<div class="row" style="margin-top:14px"><button class="go" data-seen="' + esc(l.id) + '">Got it</button></div></div>';
@@ -132,7 +132,7 @@
     main.innerHTML = '<h1>All done!</h1><h2>How did it feel?</h2><div class="row">' + pick('feel', 'easy', 'Easy') + pick('feel', 'right', 'About right') + pick('feel', 'hard', 'Hard') + '</div>' +
       '<h2>Did anything hurt?</h2><div class="row">' + pick('hurt', 'false', 'No') + pick('hurt', 'true', 'Yes') + '</div>' +
       '<div id="where"><h2><label for="hurt_note">Where, and during which exercise?</label></h2><textarea id="hurt_note" maxlength="2000"></textarea></div>' +
-      '<h2><label for="note">Notes or questions</label></h2><p class="soft">Anything you write here gets read, and we’ll adjust the routine if it needs it.</p><textarea id="note" maxlength="4000"></textarea>' +
+      '<h2><label for="note">Notes or questions</label></h2><p class="soft">Claude, an AI coach, reads these and answers on the Today page, usually within an hour or two during the day. It can make small changes to the routine. It isn’t a doctor, so for chest pain, a fall, or pain that worries you, call your doctor or 911 instead of waiting.</p><textarea id="note" maxlength="4000"></textarea>' +
       '<div id="msg" role="status"></div><div class="row nav"><button id="back">Back</button><button class="go" id="submit">Submit</button></div>';
     ['hurt_note', 'note'].forEach(function (id) { var t = document.getElementById(id); t.value = draft[id] || ''; t.oninput = function () { draft[id] = t.value; keep(); }; });
     var where = document.getElementById('where'); where.hidden = draft.hurt !== true;
